@@ -3,11 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Heróis da Casa - Estilo Farm Aventura</title>
+<title>Heróis da Casa - Edição Casa Completa</title>
 <style>
   :root {
-    --bg: #1e293b;
-    --panel: #0f172a;
+    --bg: #0f172a;
+    --panel: #1e293b;
     --accent: #f59e0b;
     --green: #10b981;
     --blue: #3b82f6;
@@ -23,21 +23,21 @@
   .hud {
     background: var(--panel); padding: 8px 12px; display: flex;
     align-items: center; justify-content: space-between;
-    border-bottom: 3px solid #334155; gap: 8px; flex-wrap: wrap;
+    border-bottom: 3px solid #334155; gap: 8px; flex-wrap: wrap; z-index: 5;
   }
   .heroes-hud { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
   .hero-card {
-    background: #1e293b; border: 2px solid #334155; border-radius: 14px;
-    padding: 6px 12px; display: flex; align-items: center; gap: 8px;
+    background: #0f172a; border: 2px solid #334155; border-radius: 14px;
+    padding: 5px 12px; display: flex; align-items: center; gap: 8px;
     cursor: pointer; transition: 0.15s; font-size: 13px;
   }
-  .hero-card.selected-dandara { border-color: var(--pink); box-shadow: 0 0 12px rgba(236,72,153,0.45); background: rgba(236,72,153,0.18); }
-  .hero-card.selected-rael { border-color: var(--blue); box-shadow: 0 0 12px rgba(59,130,246,0.45); background: rgba(59,130,246,0.18); }
+  .hero-card.selected-dandara { border-color: var(--pink); box-shadow: 0 0 12px rgba(236,72,153,0.5); background: rgba(236,72,153,0.18); }
+  .hero-card.selected-rael { border-color: var(--blue); box-shadow: 0 0 12px rgba(59,130,246,0.5); background: rgba(59,130,246,0.18); }
   .coin-counter {
     background: #451a03; border: 1px solid #f59e0b; padding: 2px 8px;
     border-radius: 12px; color: #fde047; font-weight: 900; transition: transform 0.15s;
   }
-  .coin-counter.bump { transform: scale(1.25); }
+  .coin-counter.bump { transform: scale(1.28); }
   .badge-xp { color: #6ee7b7; font-weight: bold; }
   .hud-actions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
   .icon-btn {
@@ -48,22 +48,22 @@
 
   .game-wrapper {
     flex: 1; position: relative; display: flex; align-items: center;
-    justify-content: center; background: #0b1120; overflow: hidden; padding: 8px;
+    justify-content: center; background: #090d16; overflow: hidden; padding: 6px;
   }
   canvas {
-    background: #e2e8f0; border-radius: 14px; border: 4px solid #475569;
-    max-width: 100%; max-height: 100%; box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+    border-radius: 14px; border: 4px solid #334155;
+    max-width: 100%; max-height: 100%; box-shadow: 0 12px 30px rgba(0,0,0,0.7);
     touch-action: none; cursor: pointer;
   }
 
   .status-bar {
-    background: var(--panel); padding: 8px 14px; display: flex;
+    background: var(--panel); padding: 7px 14px; display: flex;
     justify-content: space-between; align-items: center; border-top: 2px solid #334155;
     font-size: 12px; color: #cbd5e1; gap: 10px; flex-wrap: wrap;
   }
 
   .modal {
-    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.8);
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.82);
     z-index: 50; align-items: center; justify-content: center; padding: 16px;
   }
   .modal.open { display: flex; }
@@ -109,6 +109,7 @@
     </div>
   </div>
   <div class="hud-actions">
+    <button id="sound-btn" class="icon-btn" onclick="toggleSound()">🔊 Som: ON</button>
     <label class="icon-btn" title="Foto do herói selecionado">📸 Foto<input type="file" accept="image/*" style="display:none" onchange="uploadPhoto(event)"></label>
     <button class="icon-btn" onclick="openShop()">🏪 Lojinha</button>
     <button class="icon-btn" onclick="openParents()">🔒 Pais</button>
@@ -116,12 +117,12 @@
 </div>
 
 <div class="game-wrapper">
-  <canvas id="houseCanvas" width="800" height="500"></canvas>
+  <canvas id="houseCanvas" width="900" height="560"></canvas>
 </div>
 
 <div class="status-bar">
-  <div id="live-status">👆 Selecione <b>Dandara</b> ou <b>Rael</b> acima e toque em qualquer tarefa da casa!</div>
-  <div style="color:#94a3b8">⏱️ Duração por tarefa: <b>30s</b> com moedas contínuas</div>
+  <div id="live-status">👆 Selecione <b>Dandara</b> ou <b>Rael</b> acima e toque em qualquer tarefa nos cômodos!</div>
+  <div style="color:#94a3b8">⏱️ Ação: <b>30s</b> • Passos + Aplausos</div>
 </div>
 
 <!-- LOJINHA MODAL -->
@@ -161,10 +162,11 @@
 const PIN_CODE = "1203";
 const ACTION_DURATION = 30000; // 30 segundos por tarefa
 let selectedHero = "dandara";
+let soundEnabled = true;
 
 const defaultState = {
-  dandara: { name: "Dandara", coins: 20, xp: 40, x: 140, y: 150, targetX: 140, targetY: 150, photo: null, color: "#ec4899", completed: [] },
-  rael:    { name: "Rael",    coins: 15, xp: 30, x: 140, y: 380, targetX: 140, targetY: 380, photo: null, color: "#3b82f6", completed: [] },
+  dandara: { name: "Dandara", coins: 20, xp: 40, x: 170, y: 185, targetX: 170, targetY: 185, photo: null, color: "#ec4899", completed: [] },
+  rael:    { name: "Rael",    coins: 15, xp: 30, x: 170, y: 425, targetX: 170, targetY: 425, photo: null, color: "#3b82f6", completed: [] },
   pending: [],
   rewards: [
     { id: 1, title: "🎬 Escolher o filme/desenho", cost: 60 },
@@ -174,73 +176,177 @@ const defaultState = {
   ]
 };
 
-let state = JSON.parse(localStorage.getItem("herois_farm_v1")) || defaultState;
-function saveState() { localStorage.setItem("herois_farm_v1", JSON.stringify(state)); }
+let state = JSON.parse(localStorage.getItem("herois_casa_completa_v1")) || defaultState;
+function saveState() { localStorage.setItem("herois_casa_completa_v1", JSON.stringify(state)); }
 
-// Tarefas em andamento (não persistidas se fechar no meio, reiniciam limpas)
 const activeTasks = {
-  dandara: { queuedMission: null, workingMission: null, startTime: 0, lastTick: 0, earnedThisRun: 0 },
-  rael:    { queuedMission: null, workingMission: null, startTime: 0, lastTick: 0, earnedThisRun: 0 }
+  dandara: { waypoints: [], queuedMission: null, workingMission: null, startTime: 0, lastTick: 0, earnedThisRun: 0, walkPhase: 0, lastStepSound: 0, facing: 1 },
+  rael:    { waypoints: [], queuedMission: null, workingMission: null, startTime: 0, lastTick: 0, earnedThisRun: 0, walkPhase: 0, lastStepSound: 0, facing: 1 }
 };
 
-const rooms = [
-  { name: "Quarto Dandara", x: 30,  y: 30,  w: 220, h: 200, bg: "#fce7f3", border: "#f472b6" },
-  { name: "Quarto Rael",    x: 30,  y: 260, w: 220, h: 210, bg: "#dbeafe", border: "#60a5fa" },
-  { name: "Banheiro",       x: 270, y: 30,  w: 180, h: 200, bg: "#e0f2fe", border: "#38bdf8" },
-  { name: "Sala & Estudos", x: 270, y: 260, w: 250, h: 210, bg: "#fef3c7", border: "#fbbf24" },
-  { name: "Cozinha",        x: 470, y: 30,  w: 300, h: 200, bg: "#dcfce7", border: "#4ade80" },
-  { name: "Saída / Escola", x: 540, y: 260, w: 230, h: 210, bg: "#f3e8ff", border: "#c084fc" }
-];
-
+// Missões posicionadas exatamente junto aos móveis correspondentes
 const missions = [
-  { id: "cama_d",   room: "Quarto Dandara", short: "Arrumar cama",   title: "🛏️ Arrumar a cama",              x: 135, y: 95,  coins: 12, xp: 15 },
-  { id: "cama_r",   room: "Quarto Rael",    short: "Arrumar cama",   title: "🛏️ Arrumar a cama",              x: 135, y: 325, coins: 12, xp: 15 },
-  { id: "dentes_m", room: "Banheiro",       short: "Escovar dentes", title: "🪥 Escovar os dentes",            x: 360, y: 85,  coins: 6,  xp: 10 },
-  { id: "banho",    room: "Banheiro",       short: "Tomar banho",    title: "🚿 Tomar banho",                  x: 360, y: 175, coins: 6,  xp: 10 },
-  { id: "cafe",     room: "Cozinha",        short: "Café / Almoço",  title: "🥣 Tomar café / Almoçar",         x: 545, y: 95,  coins: 6,  xp: 10 },
-  { id: "agua",     room: "Cozinha",        short: "Beber água",     title: "💧 Beber água",                   x: 695, y: 95,  coins: 12, xp: 15 },
-  { id: "jantar",   room: "Cozinha",        short: "Jantar",         title: "🍲 Jantar tudo",                  x: 620, y: 175, coins: 6,  xp: 10 },
-  { id: "tarefa",   room: "Sala & Estudos", short: "Tarefa / Ler",   title: "📚 Fazer tarefa / Ler 20min",     x: 350, y: 335, coins: 18, xp: 20 },
-  { id: "paz",      room: "Sala & Estudos", short: "Paz irmãos",     title: "🤝 Não brigar com irmão(ã)",      x: 455, y: 405, coins: 24, xp: 25 },
-  { id: "escola",   room: "Saída / Escola", short: "Ir p/ escola",   title: "🎒 Arrumar p/ escola e comportar",x: 655, y: 355, coins: 18, xp: 20 }
+  { id: "cama_d",   room: "Quarto Dandara", short: "Arrumar cama",   title: "🛏️ Arrumar a cama",               x: 115, y: 145, coins: 12, xp: 15 },
+  { id: "cama_r",   room: "Quarto Rael",    short: "Arrumar cama",   title: "🛏️ Arrumar a cama",               x: 115, y: 415, coins: 12, xp: 15 },
+  { id: "dentes_m", room: "Banheiro",       short: "Escovar dentes", title: "🪥 Escovar os dentes",            x: 345, y: 115, coins: 6,  xp: 10 },
+  { id: "banho",    room: "Banheiro",       short: "Tomar banho",    title: "🚿 Tomar banho",                  x: 445, y: 115, coins: 6,  xp: 10 },
+  { id: "cafe",     room: "Cozinha",        short: "Café / Almoço",  title: "🥣 Tomar café / Almoçar",         x: 640, y: 175, coins: 6,  xp: 10 },
+  { id: "agua",     room: "Cozinha",        short: "Beber água",     title: "💧 Beber água",                   x: 815, y: 105, coins: 12, xp: 15 },
+  { id: "jantar",   room: "Cozinha",        short: "Jantar",         title: "🍲 Jantar tudo",                  x: 735, y: 175, coins: 6,  xp: 10 },
+  { id: "tarefa",   room: "Sala & Estudos", short: "Tarefa / Ler",   title: "📚 Fazer tarefa / Ler 20min",     x: 365, y: 455, coins: 18, xp: 20 },
+  { id: "paz",      room: "Sala & Estudos", short: "Paz irmãos",     title: "🤝 Não brigar com irmão(ã)",      x: 495, y: 395, coins: 24, xp: 25 },
+  { id: "escola",   room: "Hall / Escola",  short: "Ir p/ escola",   title: "🎒 Arrumar p/ escola e comportar",x: 765, y: 435, coins: 18, xp: 20 }
 ];
 
 let flyingCoins = [];
+let confetti = [];
 let loadedImages = {};
+let audioCtx = null;
 
-function playCoinSound(pitch = 987.77) {
+function getAudioCtx() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === "suspended") audioCtx.resume();
+  return audioCtx;
+}
+
+function toggleSound() {
+  soundEnabled = !soundEnabled;
+  document.getElementById("sound-btn").innerText = soundEnabled ? "🔊 Som: ON" : "🔇 Som: OFF";
+  if (soundEnabled) getAudioCtx();
+}
+
+// Som suave de passos ao caminhar
+function playStepSound(isRael) {
+  if (!soundEnabled) return;
   try {
-    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const ctx = getAudioCtx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sine";
+    const baseFreq = isRael ? 165 : 135;
+    osc.frequency.setValueAtTime(baseFreq, ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(55, ctx.currentTime + 0.06);
+    gain.gain.setValueAtTime(0.06, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.065);
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.start(); osc.stop(ctx.currentTime + 0.07);
+  } catch(e) {}
+}
+
+// Som de moeda estilo videogame
+function playCoinSound(pitch = 987.77) {
+  if (!soundEnabled) return;
+  try {
+    const ctx = getAudioCtx();
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.type = "triangle";
     osc.frequency.setValueAtTime(pitch, ctx.currentTime);
     osc.frequency.setValueAtTime(pitch * 1.33, ctx.currentTime + 0.06);
-    gain.gain.setValueAtTime(0.11, ctx.currentTime);
+    gain.gain.setValueAtTime(0.12, ctx.currentTime);
     gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.28);
     osc.connect(gain); gain.connect(ctx.destination);
     osc.start(); osc.stop(ctx.currentTime + 0.28);
   } catch(e) {}
 }
 
+// Som de aplausos + fanfarra alegre de comemoração
+function playApplauseAndCheer() {
+  if (!soundEnabled) return;
+  try {
+    const ctx = getAudioCtx();
+    const now = ctx.currentTime;
+
+    // 1. Aplausos (ruído filtrado em rajadas)
+    const bufferSize = ctx.sampleRate * 1.6;
+    const noiseBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const output = noiseBuffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) {
+      // Envelope pulsante simulando várias palmas batendo
+      const env = 0.5 + 0.5 * Math.sin(i / (ctx.sampleRate * 0.025)) * Math.cos(i / (ctx.sampleRate * 0.017));
+      output[i] = (Math.random() * 2 - 1) * env;
+    }
+
+    const whiteNoise = ctx.createBufferSource();
+    whiteNoise.buffer = noiseBuffer;
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = "bandpass";
+    filter.frequency.value = 1200;
+    filter.Q.value = 0.7;
+
+    const clapGain = ctx.createGain();
+    clapGain.gain.setValueAtTime(0.01, now);
+    clapGain.gain.linearRampToValueAtTime(0.22, now + 0.12);
+    clapGain.gain.setValueAtTime(0.20, now + 1.1);
+    clapGain.gain.exponentialRampToValueAtTime(0.001, now + 1.6);
+
+    whiteNoise.connect(filter);
+    filter.connect(clapGain);
+    clapGain.connect(ctx.destination);
+    whiteNoise.start(now);
+
+    // 2. Gritos alegres / "Uhuul!" (acordes ascendentes brilhantes)
+    const notes = [523.25, 659.25, 783.99, 1046.50]; // Dó - Mi - Sol - Dó oitava
+    notes.forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = "triangle";
+      const t0 = now + idx * 0.09;
+      osc.frequency.setValueAtTime(freq, t0);
+      osc.frequency.exponentialRampToValueAtTime(freq * 1.06, t0 + 0.35);
+      g.gain.setValueAtTime(0.11, t0);
+      g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.45);
+      osc.connect(g); g.connect(ctx.destination);
+      osc.start(t0); osc.stop(t0 + 0.46);
+    });
+  } catch(e) {}
+}
+
 function spawnFlyingCoin(heroKey, startX, startY, val) {
-  // Destino no topo da tela (posição aproximada do placar do herói no canvas)
-  const destX = heroKey === "dandara" ? 130 : 280;
-  const destY = 12;
+  const destX = heroKey === "dandara" ? 135 : 295;
+  const destY = 14;
   flyingCoins.push({
-    heroKey,
-    x: startX, y: startY,
+    heroKey, x: startX, y: startY,
     sx: startX, sy: startY,
     dx: destX, dy: destY,
-    t: 0,
-    val
+    t: 0, val
   });
+}
+
+function spawnConfetti(x, y) {
+  const colors = ["#f59e0b", "#ec4899", "#3b82f6", "#10b981", "#fde047", "#a855f7"];
+  for (let i = 0; i < 28; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const speed = 2 + Math.random() * 4.5;
+    confetti.push({
+      x, y,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed - 3,
+      color: colors[i % colors.length],
+      life: 1
+    });
+  }
+}
+
+// Roteamento simples pelo corredor central (y = 275) para atravessar as portas sem atravessar paredes!
+function buildPathTo(startX, startY, destX, destY) {
+  const hallY = 275;
+  const points = [];
+  // Se estiver longe do corredor verticalmente, vai primeiro até a linha das portas (corredor)
+  if (Math.abs(startY - destY) > 70) {
+    points.push({ x: startX, y: hallY });
+    points.push({ x: destX, y: hallY });
+  }
+  points.push({ x: destX, y: destY });
+  return points;
 }
 
 const canvas = document.getElementById("houseCanvas");
 const ctx = canvas.getContext("2d");
 
 canvas.addEventListener("pointerdown", (e) => {
+  getAudioCtx();
   const rect = canvas.getBoundingClientRect();
   const clickX = ((e.clientX - rect.left) / rect.width) * canvas.width;
   const clickY = ((e.clientY - rect.top) / rect.height) * canvas.height;
@@ -248,7 +354,6 @@ canvas.addEventListener("pointerdown", (e) => {
   const h = state[selectedHero];
   const act = activeTasks[selectedHero];
 
-  // Verificar se tocou em alguma missão
   let clickedMission = null;
   for (let m of missions) {
     if (Math.hypot(clickX - m.x, clickY - m.y) < 42) {
@@ -262,18 +367,16 @@ canvas.addEventListener("pointerdown", (e) => {
       document.getElementById("live-status").innerHTML = `✅ <b>${h.name}</b> já concluiu "${clickedMission.short}" hoje!`;
       return;
     }
-    // Cancela tarefa anterior se estava no meio e manda para a nova
     act.workingMission = null;
     act.queuedMission = clickedMission;
-    h.targetX = clickedMission.x;
-    h.targetY = clickedMission.y + 18;
-    document.getElementById("live-status").innerHTML = `🏃 <b>${h.name}</b> indo para: <b>${clickedMission.title}</b>...`;
+    act.waypoints = buildPathTo(h.x, h.y, clickedMission.x, clickedMission.y + 24);
+    document.getElementById("live-status").innerHTML = `🏃 <b>${h.name}</b> caminhando até: <b>${clickedMission.title}</b>...`;
   } else {
-    // Toque livre no chão apenas caminha até o ponto
     act.workingMission = null;
     act.queuedMission = null;
-    h.targetX = Math.max(45, Math.min(755, clickX));
-    h.targetY = Math.max(45, Math.min(455, clickY));
+    const tx = Math.max(55, Math.min(845, clickX));
+    const ty = Math.max(65, Math.min(515, clickY));
+    act.waypoints = buildPathTo(h.x, h.y, tx, ty);
   }
 });
 
@@ -281,26 +384,43 @@ function updateHero(heroKey, now) {
   const h = state[heroKey];
   const act = activeTasks[heroKey];
 
-  // Movimento até o destino
-  const dx = h.targetX - h.x;
-  const dy = h.targetY - h.y;
-  const dist = Math.hypot(dx, dy);
+  if (act.waypoints.length > 0) {
+    const nextPt = act.waypoints[0];
+    const dx = nextPt.x - h.x;
+    const dy = nextPt.y - h.y;
+    const dist = Math.hypot(dx, dy);
 
-  if (dist > 3) {
-    h.x += (dx / dist) * 4.5;
-    h.y += (dy / dist) * 4.5;
-  } else {
-    h.x = h.targetX;
-    h.y = h.targetY;
+    if (Math.abs(dx) > 1) act.facing = dx >= 0 ? 1 : -1;
 
-    // Chegou na missão marcada -> inicia os 30 segundos!
-    if (act.queuedMission && !act.workingMission) {
-      act.workingMission = act.queuedMission;
-      act.queuedMission = null;
-      act.startTime = now;
-      act.lastTick = now;
-      act.earnedThisRun = 0;
+    if (dist > 3.5) {
+      h.x += (dx / dist) * 3.8;
+      h.y += (dy / dist) * 3.8;
+      act.walkPhase += 0.24;
+
+      // Som de passos sincronizado com a passada
+      if (now - act.lastStepSound > 260) {
+        act.lastStepSound = now;
+        playStepSound(heroKey === "rael");
+      }
+    } else {
+      h.x = nextPt.x;
+      h.y = nextPt.y;
+      act.waypoints.shift();
+
+      // Chegou no destino final
+      if (act.waypoints.length === 0) {
+        act.walkPhase = 0;
+        if (act.queuedMission && !act.workingMission) {
+          act.workingMission = act.queuedMission;
+          act.queuedMission = null;
+          act.startTime = now;
+          act.lastTick = now;
+          act.earnedThisRun = 0;
+        }
+      }
     }
+  } else {
+    act.walkPhase = 0;
   }
 
   // Executando a ação de 30 segundos
@@ -308,20 +428,19 @@ function updateHero(heroKey, now) {
     const m = act.workingMission;
     const elapsed = now - act.startTime;
 
-    // A cada 5 segundos (6 ticks em 30s), solta moeda voando para o placar!
     if (now - act.lastTick >= 5000 && elapsed < ACTION_DURATION) {
       act.lastTick = now;
       const chunk = Math.max(1, Math.floor(m.coins / 6));
       act.earnedThisRun += chunk;
-      spawnFlyingCoin(heroKey, h.x, h.y - 20, chunk);
+      spawnFlyingCoin(heroKey, h.x, h.y - 35, chunk);
       playCoinSound(1046.5);
     }
 
-    // Concluiu os 30 segundos!
     if (elapsed >= ACTION_DURATION) {
       const remaining = Math.max(1, m.coins - act.earnedThisRun);
-      spawnFlyingCoin(heroKey, h.x, h.y - 20, remaining);
-      playCoinSound(1318.5);
+      spawnFlyingCoin(heroKey, h.x, h.y - 35, remaining);
+      spawnConfetti(h.x, h.y - 25);
+      playApplauseAndCheer();
 
       h.completed.push(m.id);
       h.xp += m.xp;
@@ -336,7 +455,7 @@ function updateHero(heroKey, now) {
       act.workingMission = null;
       saveState();
       updateHUD();
-      document.getElementById("live-status").innerHTML = `🎉 <b>${h.name}</b> terminou: <b>${m.title}</b> (+${m.coins}🪙)!`;
+      document.getElementById("live-status").innerHTML = `👏🎉 <b>${h.name}</b> completou <b>${m.title}</b> (+${m.coins}🪙)! Uhuul!`;
     }
   }
 }
@@ -346,89 +465,383 @@ function update() {
   updateHero("dandara", now);
   updateHero("rael", now);
 
-  // Atualizar moedas voando em arco até o topo
   for (let i = flyingCoins.length - 1; i >= 0; i--) {
     let c = flyingCoins[i];
     c.t += 0.032;
     if (c.t >= 1) {
-      // Chegou no contador superior!
       state[c.heroKey].coins += c.val;
       saveState();
       updateHUD(c.heroKey);
       flyingCoins.splice(i, 1);
     } else {
-      // Curva parabólica suave até o topo
       c.x = c.sx + (c.dx - c.sx) * c.t;
-      c.y = c.sy + (c.dy - c.sy) * c.t - Math.sin(c.t * Math.PI) * 65;
+      c.y = c.sy + (c.dy - c.sy) * c.t - Math.sin(c.t * Math.PI) * 70;
+    }
+  }
+
+  for (let i = confetti.length - 1; i >= 0; i--) {
+    let p = confetti[i];
+    p.x += p.vx;
+    p.y += p.vy;
+    p.vy += 0.18;
+    p.life -= 0.018;
+    if (p.life <= 0) confetti.splice(i, 1);
+  }
+}
+
+// ==========================================
+// DESENHO REALISTA DA PLANTA MOBILIADA
+// ==========================================
+function drawWoodFloor(x, y, w, h, baseColor, lineColor) {
+  ctx.fillStyle = baseColor;
+  ctx.fillRect(x, y, w, h);
+  ctx.strokeStyle = lineColor;
+  ctx.lineWidth = 1;
+  for (let py = y + 14; py < y + h; py += 14) {
+    ctx.beginPath(); ctx.moveTo(x, py); ctx.lineTo(x + w, py); ctx.stroke();
+  }
+}
+
+function drawTileFloor(x, y, w, h, c1, c2, size) {
+  for (let tx = x; tx < x + w; tx += size) {
+    for (let ty = y; ty < y + h; ty += size) {
+      const isAlt = ((Math.floor(tx / size) + Math.floor(ty / size)) % 2) === 0;
+      ctx.fillStyle = isAlt ? c1 : c2;
+      ctx.fillRect(tx, ty, Math.min(size, x + w - tx), Math.min(size, y + h - ty));
     }
   }
 }
 
-function drawHeroSprite(heroKey, now) {
+function drawWallSegment(x, y, w, h) {
+  // Sombra projetada da parede
+  ctx.fillStyle = "rgba(15, 23, 42, 0.22)";
+  ctx.fillRect(x + 4, y + 4, w, h);
+  // Corpo da parede em alvenaria
+  ctx.fillStyle = "#334155";
+  ctx.fillRect(x, y, w, h);
+  ctx.strokeStyle = "#1e293b";
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(x, y, w, h);
+}
+
+function drawDoor(x, y, width, isVertical, swingDir = 1) {
+  // Soleira
+  ctx.fillStyle = "#d97706";
+  if (isVertical) {
+    ctx.fillRect(x, y, 10, width);
+    // Folha da porta aberta + arco de abertura
+    ctx.strokeStyle = "rgba(180, 83, 9, 0.45)";
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([4, 3]);
+    ctx.beginPath();
+    ctx.arc(x + 5, y, width, 0, Math.PI * 0.5);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = "#92400e";
+    ctx.fillRect(x + 5, y, width * 0.85, 5);
+  } else {
+    ctx.fillRect(x, y, width, 10);
+    ctx.strokeStyle = "rgba(180, 83, 9, 0.45)";
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([4, 3]);
+    ctx.beginPath();
+    ctx.arc(x, y + 5, width, -Math.PI * 0.5 * swingDir, 0, swingDir > 0);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = "#92400e";
+    ctx.fillRect(x, y + (swingDir > 0 ? -width * 0.85 : 10), 5, width * 0.85);
+  }
+}
+
+function drawHouse() {
+  // 1. PISOS DOS CÔMODOS
+  // Quarto Dandara (Superior Esquerdo) - Piso laminado claro
+  drawWoodFloor(20, 20, 250, 215, "#f3e8d2", "#e2d1b3");
+  // Quarto Rael (Inferior Esquerdo) - Piso laminado amêndoa
+  drawWoodFloor(20, 315, 250, 225, "#ead7b7", "#d6be96");
+  // Corredor Central - Porcelanato bege polido
+  drawTileFloor(20, 235, 860, 80, "#f1f5f9", "#e2e8f0", 28);
+  // Banheiro (Superior Centro) - Pastilha / Porcelanato azul claro
+  drawTileFloor(270, 20, 240, 215, "#e0f2fe", "#bae6fd", 22);
+  // Cozinha (Superior Direito) - Porcelanato cinza moderno
+  drawTileFloor(510, 20, 370, 215, "#f8fafc", "#e2e8f0", 30);
+  // Sala de Estar & Estudos (Inferior Centro) - Madeira quente
+  drawWoodFloor(270, 315, 370, 225, "#e7d3b5", "#d1b894");
+  // Hall de Entrada / Garagem Escola (Inferior Direito) - Pedra/Porcelanato
+  drawTileFloor(640, 315, 240, 225, "#ede9fe", "#ddd6fe", 26);
+
+  // 2. MOBÍLIA DETALHADA
+  // --- QUARTO DANDARA ---
+  // Tapete redondo rosa
+  ctx.fillStyle = "#fbcfe8"; ctx.beginPath(); ctx.arc(165, 165, 48, 0, Math.PI*2); ctx.fill();
+  ctx.strokeStyle = "#f472b6"; ctx.lineWidth = 2; ctx.stroke();
+  // Cama Dandara
+  ctx.fillStyle = "#831843"; ctx.beginPath(); ctx.roundRect(35, 42, 95, 130, 8); ctx.fill(); // cabeceira/estrutura
+  ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.roundRect(41, 48, 83, 118, 6); ctx.fill(); // lençol
+  ctx.fillStyle = "#f472b6"; ctx.beginPath(); ctx.roundRect(41, 90, 83, 76, 6); ctx.fill(); // edredom rosa
+  ctx.fillStyle = "#fce7f3"; ctx.beginPath(); ctx.roundRect(52, 54, 60, 24, 6); ctx.fill(); // travesseiro
+  // Guarda-roupa Dandara
+  ctx.fillStyle = "#fdf2f8"; ctx.strokeStyle = "#db2777"; ctx.lineWidth = 2;
+  ctx.fillRect(155, 32, 100, 36); ctx.strokeRect(155, 32, 100, 36);
+
+  // --- QUARTO RAEL ---
+  // Tapete pista / azul
+  ctx.fillStyle = "#bfdbfe"; ctx.beginPath(); ctx.roundRect(125, 365, 115, 85, 14); ctx.fill();
+  ctx.strokeStyle = "#3b82f6"; ctx.lineWidth = 2; ctx.stroke();
+  // Cama Rael
+  ctx.fillStyle = "#1e3a8a"; ctx.beginPath(); ctx.roundRect(35, 365, 95, 130, 8); ctx.fill();
+  ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.roundRect(41, 371, 83, 118, 6); ctx.fill();
+  ctx.fillStyle = "#3b82f6"; ctx.beginPath(); ctx.roundRect(41, 415, 83, 74, 6); ctx.fill(); // edredom azul
+  ctx.fillStyle = "#dbeafe"; ctx.beginPath(); ctx.roundRect(52, 377, 60, 24, 6); ctx.fill(); // travesseiro
+  // Baú de brinquedos colorido
+  ctx.fillStyle = "#f59e0b"; ctx.strokeStyle = "#b45309"; ctx.lineWidth = 2;
+  ctx.fillRect(155, 485, 95, 38); ctx.strokeRect(155, 485, 95, 38);
+
+  // --- BANHEIRO ---
+  // Box do chuveiro com vidro
+  ctx.fillStyle = "rgba(125, 211, 252, 0.45)";
+  ctx.fillRect(405, 30, 95, 115);
+  ctx.strokeStyle = "#0284c7"; ctx.lineWidth = 3;
+  ctx.strokeRect(405, 30, 95, 115);
+  // Ralo e chuveiro
+  ctx.fillStyle = "#475569"; ctx.beginPath(); ctx.arc(452, 85, 7, 0, Math.PI*2); ctx.fill();
+  // Bancada com Pia e Espelho
+  ctx.fillStyle = "#f8fafc"; ctx.fillRect(285, 32, 95, 42);
+  ctx.strokeStyle = "#94a3b8"; ctx.strokeRect(285, 32, 95, 42);
+  ctx.fillStyle = "#bae6fd"; ctx.beginPath(); ctx.ellipse(332, 53, 22, 13, 0, 0, Math.PI*2); ctx.fill();
+  // Vaso sanitário
+  ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.ellipse(305, 145, 16, 22, 0, 0, Math.PI*2); ctx.fill();
+  ctx.strokeStyle = "#94a3b8"; ctx.stroke();
+
+  // --- COZINHA ---
+  // Bancada em L de granito escuro
+  ctx.fillStyle = "#334155";
+  ctx.fillRect(520, 30, 345, 45);
+  // Pia inox
+  ctx.fillStyle = "#cbd5e1"; ctx.fillRect(625, 36, 65, 32);
+  // Fogão 4 bocas
+  ctx.fillStyle = "#1e293b"; ctx.fillRect(710, 34, 65, 38);
+  ctx.fillStyle = "#ef4444";
+  [[725,44],[755,44],[725,62],[755,62]].forEach(([bx,by]) => {
+    ctx.beginPath(); ctx.arc(bx, by, 5, 0, Math.PI*2); ctx.fill();
+  });
+  // Geladeira inox
+  ctx.fillStyle = "#94a3b8"; ctx.fillRect(805, 32, 60, 52);
+  ctx.strokeStyle = "#475569"; ctx.strokeRect(805, 32, 60, 52);
+  // Mesa de Jantar com 4 cadeiras
+  ctx.fillStyle = "#92400e"; ctx.beginPath(); ctx.roundRect(625, 125, 145, 72, 10); ctx.fill();
+  ctx.fillStyle = "#b45309"; ctx.beginPath(); ctx.roundRect(631, 131, 133, 60, 8); ctx.fill();
+  // Cadeiras
+  ctx.fillStyle = "#78350f";
+  [648, 722].forEach(cx => {
+    ctx.fillRect(cx, 113, 26, 10);
+    ctx.fillRect(cx, 199, 26, 10);
+  });
+
+  // --- SALA DE ESTAR & ESTUDOS ---
+  // Tapete sala
+  ctx.fillStyle = "#fef3c7"; ctx.fillRect(420, 345, 195, 135);
+  ctx.strokeStyle = "#f59e0b"; ctx.lineWidth = 2; ctx.strokeRect(420, 345, 195, 135);
+  // Sofá confortável
+  ctx.fillStyle = "#475569"; ctx.beginPath(); ctx.roundRect(455, 465, 145, 52, 10); ctx.fill();
+  ctx.fillStyle = "#64748b"; ctx.beginPath(); ctx.roundRect(465, 468, 125, 34, 6); ctx.fill();
+  // Rack e TV na parede
+  ctx.fillStyle = "#78350f"; ctx.fillRect(475, 326, 105, 18);
+  ctx.fillStyle = "#0f172a"; ctx.fillRect(492, 328, 70, 6);
+  // Mesa de Estudos das crianças (esquerda da sala)
+  ctx.fillStyle = "#d97706"; ctx.beginPath(); ctx.roundRect(290, 415, 110, 65, 8); ctx.fill();
+  // Cadernos coloridos na mesa
+  ctx.fillStyle = "#ec4899"; ctx.fillRect(305, 430, 22, 28);
+  ctx.fillStyle = "#3b82f6"; ctx.fillRect(355, 432, 22, 28);
+
+  // --- HALL / SAÍDA ESCOLA ---
+  // Sapateira e cabideiro de mochilas
+  ctx.fillStyle = "#7c3aed"; ctx.beginPath(); ctx.roundRect(795, 345, 70, 140, 10); ctx.fill();
+  ctx.fillStyle = "#ddd6fe"; ctx.font = "bold 11px sans-serif"; ctx.fillText("MOCHILAS", 802, 418);
+
+  // 3. PAREDES EXTERNAS E INTERNAS COM VÃOS DE PORTAS
+  // Paredes externas (topo, base, esquerda, direita)
+  drawWallSegment(12, 12, 876, 12);   // Topo
+  drawWallSegment(12, 536, 876, 12);  // Base
+  drawWallSegment(12, 12, 12, 536);   // Esquerda
+  drawWallSegment(876, 12, 12, 536);  // Direita
+
+  // Paredes verticais divisórias superiores
+  drawWallSegment(265, 20, 10, 215);  // Quarto Dandara | Banheiro
+  drawWallSegment(505, 20, 10, 215);  // Banheiro | Cozinha
+
+  // Paredes horizontais superiores (com portas de 65px para o corredor y=235)
+  drawWallSegment(20, 230, 140, 10);  // Parede Dandara esq
+  drawWallSegment(225, 230, 45, 10);  // Parede Dandara dir
+  drawDoor(160, 230, 65, false, 1);   // Porta Quarto Dandara
+
+  drawWallSegment(270, 230, 90, 10);  // Parede Banheiro esq
+  drawWallSegment(425, 230, 85, 10);  // Parede Banheiro dir
+  drawDoor(360, 230, 65, false, 1);   // Porta Banheiro
+
+  drawWallSegment(510, 230, 80, 10);  // Parede Cozinha esq
+  drawWallSegment(670, 230, 210, 10); // Parede Cozinha dir (abertura ampla)
+
+  // Paredes horizontais inferiores (com portas para o corredor y=315)
+  drawWallSegment(20, 310, 140, 10);  // Parede Rael esq
+  drawWallSegment(225, 310, 45, 10);  // Parede Rael dir
+  drawDoor(160, 310, 65, false, -1);  // Porta Quarto Rael
+
+  drawWallSegment(270, 310, 110, 10); // Parede Sala esq
+  drawWallSegment(460, 310, 185, 10); // Parede Sala dir (abertura ampla)
+
+  // Paredes verticais divisórias inferiores
+  drawWallSegment(265, 315, 10, 225); // Quarto Rael | Sala
+  drawWallSegment(635, 315, 10, 65);  // Sala | Hall cima
+  drawWallSegment(635, 450, 10, 90);  // Sala | Hall baixo
+  drawDoor(635, 380, 70, true, 1);    // Porta Sala -> Hall Escola
+
+  // 4. PLAQUINHAS DISCRETAS DOS CÔMODOS
+  const labels = [
+    ["QUARTO DANDARA", 34, 34, "#9d174d"],
+    ["QUARTO RAEL", 34, 334, "#1e40af"],
+    ["BANHEIRO", 284, 34, "#0369a1"],
+    ["COZINHA", 524, 92, "#15803d"],
+    ["SALA & ESTUDOS", 284, 334, "#b45309"],
+    ["SAÍDA ESCOLA", 654, 334, "#6d28d9"]
+  ];
+  labels.forEach(([txt, lx, ly, col]) => {
+    ctx.fillStyle = "rgba(255,255,255,0.82)";
+    ctx.beginPath(); ctx.roundRect(lx, ly, txt.length * 6.8 + 12, 18, 5); ctx.fill();
+    ctx.fillStyle = col;
+    ctx.font = "bold 10px sans-serif";
+    ctx.textAlign = "left";
+    ctx.fillText(txt, lx + 6, ly + 12);
+  });
+}
+
+// ==========================================
+// AVATAR DE CORPO COMPLETO ARTICULADO
+// ==========================================
+function drawFullBodyHero(heroKey, now) {
   const h = state[heroKey];
   const act = activeTasks[heroKey];
+  const isRael = heroKey === "rael";
+  const isWalking = act.waypoints.length > 0;
   const isWorking = !!act.workingMission;
-  const bob = isWorking ? Math.sin(now / 90) * 3.5 : 0;
+
+  const scale = isRael ? 0.88 : 1.0; // Rael (5 anos) um pouco menor que Dandara (8 anos)
+  const swing = isWalking ? Math.sin(act.walkPhase) * 10 : (isWorking ? Math.sin(now / 110) * 7 : 0);
+  const bounce = isWalking ? Math.abs(Math.sin(act.walkPhase)) * 3 : (isWorking ? Math.abs(Math.sin(now / 110)) * 2.5 : 0);
 
   ctx.save();
-  ctx.translate(h.x, h.y + bob);
+  ctx.translate(h.x, h.y);
 
-  // Sombra
-  ctx.fillStyle = "rgba(0,0,0,0.22)";
-  ctx.beginPath(); ctx.ellipse(0, 22 - bob, 18, 7, 0, 0, Math.PI * 2); ctx.fill();
+  // Sombra no chão
+  ctx.fillStyle = "rgba(15, 23, 42, 0.32)";
+  ctx.beginPath(); ctx.ellipse(0, 22 * scale, 16 * scale, 6 * scale, 0, 0, Math.PI * 2); ctx.fill();
 
-  // Anel de seleção
+  // Anel indicador de quem está selecionado
   if (selectedHero === heroKey) {
     ctx.strokeStyle = "#fde047";
     ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.arc(0, 0, 27, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(0, 22 * scale, 22 * scale, 9 * scale, 0, 0, Math.PI * 2); ctx.stroke();
   }
 
-  // Círculo do personagem
+  ctx.save();
+  ctx.scale(scale, scale);
+  ctx.translate(0, -bounce);
+
+  // PERNAS E SAPATOS (articulados)
+  ctx.lineWidth = 6;
+  ctx.lineCap = "round";
+  // Perna esquerda
+  ctx.strokeStyle = isRael ? "#1e3a8a" : "#334155";
+  ctx.beginPath(); ctx.moveTo(-5, 6); ctx.lineTo(-6 - swing * 0.6, 20); ctx.stroke();
+  ctx.fillStyle = isRael ? "#ef4444" : "#ec4899"; // tênis
+  ctx.beginPath(); ctx.ellipse(-6 - swing * 0.6, 21, 5, 3, 0, 0, Math.PI*2); ctx.fill();
+
+  // Perna direita
+  ctx.beginPath(); ctx.moveTo(5, 6); ctx.lineTo(6 + swing * 0.6, 20); ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(6 + swing * 0.6, 21, 5, 3, 0, 0, Math.PI*2); ctx.fill();
+
+  // BRAÇOS (articulados)
+  ctx.strokeStyle = "#fed7aa";
+  ctx.lineWidth = 5;
+  ctx.beginPath(); ctx.moveTo(-10, -10); ctx.lineTo(-14 + swing * 0.7, 3); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(10, -10); ctx.lineTo(14 - swing * 0.7, 3); ctx.stroke();
+
+  // TRONCO (Camiseta / Vestido de Herói)
+  ctx.fillStyle = isRael ? "#2563eb" : "#db2777";
   ctx.beginPath();
-  ctx.arc(0, 0, 21, 0, Math.PI * 2);
-  ctx.fillStyle = h.color;
+  ctx.roundRect(-11, -13, 22, 21, 6);
   ctx.fill();
-  ctx.lineWidth = 3;
   ctx.strokeStyle = "#fff";
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  // Estrela de herói no peito
+  ctx.fillStyle = "#fde047";
+  ctx.font = "10px sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText("★", 0, 0);
+
+  // CABEÇA (Com foto real ou rostinho ilustrado)
+  const headY = -26;
+  const headR = 15;
+
+  // Cabelo de fundo (Dandara tem maria-chiquinha)
+  if (!isRael) {
+    ctx.fillStyle = "#451a03";
+    ctx.beginPath(); ctx.arc(-14, headY - 3, 6, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(14, headY - 3, 6, 0, Math.PI*2); ctx.fill();
+  }
+
+  ctx.beginPath();
+  ctx.arc(0, headY, headR, 0, Math.PI * 2);
+  ctx.fillStyle = "#fed7aa";
+  ctx.fill();
+  ctx.lineWidth = 2.5;
+  ctx.strokeStyle = h.color;
   ctx.stroke();
 
   if (h.photo && loadedImages[heroKey]) {
     ctx.save();
-    ctx.beginPath(); ctx.arc(0, 0, 19, 0, Math.PI * 2); ctx.clip();
-    ctx.drawImage(loadedImages[heroKey], -19, -19, 38, 38);
+    ctx.beginPath(); ctx.arc(0, headY, headR - 1.5, 0, Math.PI * 2); ctx.clip();
+    ctx.drawImage(loadedImages[heroKey], -(headR - 1.5), headY - (headR - 1.5), (headR - 1.5) * 2, (headR - 1.5) * 2);
     ctx.restore();
   } else {
-    ctx.font = "21px sans-serif";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText(heroKey === "dandara" ? "👧" : "👦", 0, 1);
+    // Cabelo topo
+    ctx.fillStyle = "#451a03";
+    ctx.beginPath(); ctx.arc(0, headY - 3, headR, Math.PI, 0); ctx.fill();
+    // Olhos e sorriso
+    ctx.fillStyle = "#0f172a";
+    ctx.beginPath(); ctx.arc(-5, headY - 1, 2, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(5, headY - 1, 2, 0, Math.PI*2); ctx.fill();
+    ctx.strokeStyle = "#9a3412"; ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.arc(0, headY + 3, 4.5, 0.1 * Math.PI, 0.9 * Math.PI); ctx.stroke();
   }
 
-  // Nome
-  ctx.fillStyle = "#0f172a";
-  ctx.font = "bold 12px sans-serif";
-  ctx.textAlign = "center";
-  ctx.fillText(h.name, 0, -31);
+  ctx.restore(); // Fim escala do boneco
 
-  // Barra de progresso 30s estilo Farm quando estiver executando tarefa
+  // Etiqueta com nome acima da cabeça
+  ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
+  ctx.beginPath(); ctx.roundRect(-28, -56 * scale, 56, 15, 6); ctx.fill();
+  ctx.fillStyle = "#fff";
+  ctx.font = "bold 10px sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText(h.name, 0, -45 * scale);
+
+  // Barra de progresso 30s estilo Farm
   if (isWorking) {
     const elapsed = Math.min(ACTION_DURATION, now - act.startTime);
     const pct = elapsed / ACTION_DURATION;
     const secsLeft = Math.ceil((ACTION_DURATION - elapsed) / 1000);
 
-    // Fundo da barra
-    ctx.fillStyle = "rgba(15, 23, 42, 0.92)";
-    ctx.beginPath(); ctx.roundRect(-42, -56, 84, 18, 9); ctx.fill();
+    ctx.fillStyle = "rgba(15, 23, 42, 0.95)";
+    ctx.beginPath(); ctx.roundRect(-42, -76 * scale, 84, 18, 9); ctx.fill();
 
-    // Preenchimento verde
     ctx.fillStyle = "#10b981";
-    ctx.beginPath(); ctx.roundRect(-40, -54, 80 * pct, 14, 7); ctx.fill();
+    ctx.beginPath(); ctx.roundRect(-40, -74 * scale, 80 * pct, 14, 7); ctx.fill();
 
-    // Texto segundos
     ctx.fillStyle = "#fff";
     ctx.font = "bold 10px sans-serif";
-    ctx.fillText(`⏳ ${secsLeft}s`, 0, -47);
+    ctx.fillText(`⏳ ${secsLeft}s`, 0, -64 * scale);
   }
 
   ctx.restore();
@@ -437,25 +850,10 @@ function drawHeroSprite(heroKey, now) {
 function draw() {
   const now = Date.now();
   ctx.clearRect(0, 0, canvas.width, canvas.height);
-  ctx.fillStyle = "#cbd5e1";
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-  // Cômodos
-  for (let r of rooms) {
-    ctx.fillStyle = r.bg;
-    ctx.strokeStyle = r.border;
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.roundRect(r.x, r.y, r.w, r.h, 12);
-    ctx.fill();
-    ctx.stroke();
+  drawHouse();
 
-    ctx.fillStyle = "#334155";
-    ctx.font = "bold 13px sans-serif";
-    ctx.fillText(r.name, r.x + 12, r.y + 22);
-  }
-
-  // Blocos de missão clicáveis
+  // Blocos de missão nos móveis
   const pulse = Math.sin(now / 180) * 2;
   for (let m of missions) {
     const dDone = state.dandara.completed.includes(m.id);
@@ -465,38 +863,37 @@ function draw() {
     ctx.save();
     ctx.translate(m.x, m.y + (allDone ? 0 : pulse));
 
-    ctx.fillStyle = allDone ? "#94a3b8" : "#f59e0b";
-    ctx.strokeStyle = allDone ? "#475569" : "#78350f";
-    ctx.lineWidth = 3;
+    ctx.fillStyle = allDone ? "rgba(100,116,139,0.85)" : "#f59e0b";
+    ctx.strokeStyle = allDone ? "#334155" : "#78350f";
+    ctx.lineWidth = 2.5;
     ctx.beginPath();
-    ctx.roundRect(-22, -22, 44, 44, 10);
+    ctx.roundRect(-18, -18, 36, 36, 9);
     ctx.fill();
     ctx.stroke();
 
     ctx.fillStyle = allDone ? "#e2e8f0" : "#fff";
-    ctx.font = "bold 20px sans-serif";
+    ctx.font = "bold 18px sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText(allDone ? "✓" : "?", 0, 0);
 
-    // Rótulo curto da missão abaixo do bloco para facilitar o toque
-    ctx.fillStyle = "rgba(15, 23, 42, 0.82)";
-    ctx.beginPath(); ctx.roundRect(-46, 25, 92, 16, 6); ctx.fill();
+    ctx.fillStyle = "rgba(15, 23, 42, 0.88)";
+    ctx.beginPath(); ctx.roundRect(-44, 21, 88, 15, 5); ctx.fill();
     ctx.fillStyle = "#f8fafc";
-    ctx.font = "bold 10px sans-serif";
-    ctx.fillText(m.short, 0, 33);
+    ctx.font = "bold 9.5px sans-serif";
+    ctx.fillText(m.short, 0, 29);
 
-    // Bolinhas de quem já concluiu
-    if (dDone) { ctx.fillStyle = "#ec4899"; ctx.beginPath(); ctx.arc(-15, -24, 5, 0, Math.PI*2); ctx.fill(); }
-    if (rDone) { ctx.fillStyle = "#3b82f6"; ctx.beginPath(); ctx.arc(15, -24, 5, 0, Math.PI*2); ctx.fill(); }
+    if (dDone) { ctx.fillStyle = "#ec4899"; ctx.beginPath(); ctx.arc(-13, -21, 4.5, 0, Math.PI*2); ctx.fill(); }
+    if (rDone) { ctx.fillStyle = "#3b82f6"; ctx.beginPath(); ctx.arc(13, -21, 4.5, 0, Math.PI*2); ctx.fill(); }
 
     ctx.restore();
   }
 
-  drawHeroSprite("dandara", now);
-  drawHeroSprite("rael", now);
+  // Ordena profundidade Y para quem estiver mais abaixo ficar na frente
+  const order = state.dandara.y <= state.rael.y ? ["dandara", "rael"] : ["rael", "dandara"];
+  order.forEach(k => drawFullBodyHero(k, now));
 
-  // Moedinhas voando para o placar superior
+  // Moedas voando
   for (let c of flyingCoins) {
     ctx.save();
     ctx.fillStyle = "#fbbf24";
@@ -508,6 +905,15 @@ function draw() {
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText("+" + c.val, c.x, c.y);
+    ctx.restore();
+  }
+
+  // Confetes de celebração
+  for (let p of confetti) {
+    ctx.save();
+    ctx.globalAlpha = p.life;
+    ctx.fillStyle = p.color;
+    ctx.fillRect(p.x, p.y, 6, 6);
     ctx.restore();
   }
 }
@@ -522,7 +928,7 @@ function selectHero(heroKey) {
   selectedHero = heroKey;
   document.getElementById("card-dandara").className = "hero-card" + (heroKey === "dandara" ? " selected-dandara" : "");
   document.getElementById("card-rael").className = "hero-card" + (heroKey === "rael" ? " selected-rael" : "");
-  document.getElementById("live-status").innerHTML = `🎯 <b>${state[heroKey].name}</b> selecionado(a)! Toque em qualquer bloco [?] para executar.`;
+  document.getElementById("live-status").innerHTML = `🎯 <b>${state[heroKey].name}</b> selecionado(a)! Toque em qualquer tarefa nos cômodos.`;
   if (document.getElementById("shop-modal").classList.contains("open")) openShop();
 }
 
@@ -576,6 +982,7 @@ function buyReward(id) {
     saveState();
     updateHUD();
     openShop();
+    playApplauseAndCheer();
     alert(`🎉 Parabéns ${h.name}! Você resgatou: ${r.title}!`);
   }
 }
