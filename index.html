@@ -409,7 +409,12 @@ try {
 } catch (e) {}
 
 function saveState() {
-  try { localStorage.setItem("herois_casa_3d_v2", JSON.stringify(state)); } catch (e) {}
+  try {
+    localStorage.setItem("herois_casa_3d_v2", JSON.stringify(state));
+  } catch (e) {
+    var dbg = document.getElementById("debug-status");
+    if (dbg) dbg.innerText = "Aviso: foto grande demais p/ salvar";
+  }
 }
 
 var activeTasks = {
@@ -1094,18 +1099,55 @@ function updateHUD() {
   document.getElementById("r-lvl").innerText = Math.floor(state.rael.xp / 100) + 1;
 }
 
+function applyPhotoDataUrl(heroKey, dataUrl) {
+  if (!dataUrl) return;
+  state[heroKey].photo = dataUrl;
+  var img = new Image();
+  img.onload = function() {
+    loadedImages[heroKey] = img;
+  };
+  img.src = dataUrl;
+}
+
+function hydrateSavedPhotos() {
+  if (state.dandara && state.dandara.photo) applyPhotoDataUrl("dandara", state.dandara.photo);
+  if (state.rael && state.rael.photo) applyPhotoDataUrl("rael", state.rael.photo);
+}
+
 function uploadPhoto(e) {
   var file = e.target.files && e.target.files[0];
   if (!file) return;
+  var heroTarget = selectedHero;
   var reader = new FileReader();
   reader.onload = function(ev) {
-    state[selectedHero].photo = ev.target.result;
-    var img = new Image();
-    img.src = ev.target.result;
-    loadedImages[selectedHero] = img;
-    saveState();
+    var rawImg = new Image();
+    rawImg.onload = function() {
+      try {
+        var maxSide = 220;
+        var w = rawImg.width || maxSide;
+        var h = rawImg.height || maxSide;
+        var ratio = Math.min(1, maxSide / Math.max(w, h));
+        var cw = Math.max(60, Math.round(w * ratio));
+        var ch = Math.max(60, Math.round(h * ratio));
+
+        var off = document.createElement("canvas");
+        off.width = cw;
+        off.height = ch;
+        var octx = off.getContext("2d");
+        octx.drawImage(rawImg, 0, 0, cw, ch);
+        var compressed = off.toDataURL("image/jpeg", 0.72);
+        applyPhotoDataUrl(heroTarget, compressed);
+        saveState();
+        document.getElementById("live-status").innerText = "Foto de " + state[heroTarget].name + " salva!";
+      } catch (err) {
+        applyPhotoDataUrl(heroTarget, ev.target.result);
+        saveState();
+      }
+    };
+    rawImg.src = ev.target.result;
   };
   reader.readAsDataURL(file);
+  e.target.value = "";
 }
 
 function openShop() {
@@ -1197,6 +1239,7 @@ function closeModals() {
   for (var i = 0; i < modals.length; i++) modals[i].className = "modal";
 }
 
+hydrateSavedPhotos();
 resizeCanvas();
 setTimeout(resizeCanvas, 200);
 updateHUD();
