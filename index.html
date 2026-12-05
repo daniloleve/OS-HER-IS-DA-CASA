@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Herois da Casa - Extra Grande</title>
+<title>Herois da Casa 3D</title>
 <style>
   * { box-sizing: border-box; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
   html, body {
@@ -18,6 +18,7 @@
     background: #1e293b; padding: 8px 12px; display: flex;
     align-items: center; justify-content: space-between;
     border-bottom: 3px solid #334155; gap: 10px; flex-wrap: wrap; flex-shrink: 0;
+    z-index: 10;
   }
   .heroes-hud { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
   .hero-card {
@@ -39,18 +40,17 @@
   }
   .game-wrapper {
     flex: 1; position: relative; display: flex; align-items: center;
-    justify-content: center; background: #090d16; overflow: hidden; padding: 2px;
+    justify-content: center; background: #0f172a; overflow: hidden;
     min-height: 0;
   }
   canvas {
-    border-radius: 8px; border: 2px solid #334155;
-    background: #1e293b;
-    touch-action: none; cursor: pointer; display: block;
+    width: 100%; height: 100%; display: block; touch-action: none; cursor: pointer;
   }
   .status-bar {
     background: #1e293b; padding: 8px 14px; display: flex;
     justify-content: space-between; align-items: center; border-top: 3px solid #334155;
     font-size: 16px; font-weight: bold; color: #f8fafc; gap: 10px; flex-wrap: wrap; flex-shrink: 0;
+    z-index: 10;
   }
   .modal {
     display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.88);
@@ -99,6 +99,7 @@
       </div>
     </div>
     <div class="hud-actions">
+      <button id="cam-btn" class="icon-btn" style="background:#0284c7" onclick="toggleCameraMode()">Camera: Casa</button>
       <button id="sound-btn" class="icon-btn" onclick="toggleSound()">Som: ON</button>
       <label class="icon-btn">Foto<input type="file" accept="image/*" style="display:none" onchange="uploadPhoto(event)"></label>
       <button class="icon-btn" onclick="openShop()">Lojinha</button>
@@ -107,12 +108,12 @@
   </div>
 
   <div class="game-wrapper" id="game-wrap">
-    <canvas id="houseCanvas" width="1280" height="760"></canvas>
+    <canvas id="house3d"></canvas>
   </div>
 
   <div class="status-bar" id="bottom-bar">
-    <div id="live-status">Toque em Dandara ou Rael e clique em uma tarefa na casa!</div>
-    <div id="debug-status" style="color:#fde047">Acao: 30s</div>
+    <div id="live-status">Toque em Dandara ou Rael e clique em uma tarefa 3D na casa!</div>
+    <div id="debug-status" style="color:#fde047">3D • Acao: 30s</div>
   </div>
 </div>
 
@@ -156,9 +157,92 @@ var PIN_CODE = "1203";
 var ACTION_DURATION = 30000;
 var selectedHero = "dandara";
 var soundEnabled = true;
+var cameraFollow = false; // false = Visao ampla da Casa 3D, true = Camera perto seguindo a crianca
 
-var canvas = document.getElementById("houseCanvas");
+var canvas = document.getElementById("house3d");
 var ctx = canvas.getContext("2d");
+
+// Mundo 3D em coordenadas de planta (X: -620..620, Y: -370..370, Z: altura 0..160)
+var WORLD_W = 1240;
+var WORLD_H = 740;
+
+var cam = { x: 0, y: 20, zoom: 1.0, rot: 0 };
+
+function resizeCanvas() {
+  var wrap = document.getElementById("game-wrap");
+  if (!wrap) return;
+  var w = wrap.clientWidth || window.innerWidth;
+  var h = wrap.clientHeight || (window.innerHeight - 105);
+  var dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = Math.floor(w * dpr);
+  canvas.height = Math.floor(h * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+window.addEventListener("resize", resizeCanvas);
+window.addEventListener("orientationchange", function() { setTimeout(resizeCanvas, 150); });
+
+// Projecao 3D Isometrica / Perspectiva com rotacao suave
+function project3D(wx, wy, wz) {
+  var wrap = document.getElementById("game-wrap");
+  var vw = (wrap && wrap.clientWidth) ? wrap.clientWidth : window.innerWidth;
+  var vh = (wrap && wrap.clientHeight) ? wrap.clientHeight : (window.innerHeight - 105);
+
+  var rx = (wx - cam.x);
+  var ry = (wy - cam.y);
+
+  if (cam.rot !== 0) {
+    var cs = Math.cos(cam.rot);
+    var sn = Math.sin(cam.rot);
+    var tx = rx * cs - ry * sn;
+    var ty = rx * sn + ry * cs;
+    rx = tx;
+    ry = ty;
+  }
+
+  // Escala base automatica para caber toda a casa 3D na tela (PC e Android)
+  var baseScale = Math.min(vw / 1420, vh / 640) * cam.zoom;
+
+  // Inclinacao 3D (iso-perspectiva)
+  var isoX = (rx - ry * 0.28) * baseScale;
+  var isoY = (ry * 0.62 - wz * 0.92) * baseScale;
+
+  return {
+    x: vw * 0.5 + isoX,
+    y: vh * 0.54 + isoY,
+    scale: baseScale,
+    depth: ry + wz * 0.01
+  };
+}
+
+// Inversa aproximada da tela (sx, sy) para o chao 3D (wz = 0)
+function screenToWorld(sx, sy) {
+  var wrap = document.getElementById("game-wrap");
+  var vw = (wrap && wrap.clientWidth) ? wrap.clientWidth : window.innerWidth;
+  var vh = (wrap && wrap.clientHeight) ? wrap.clientHeight : (window.innerHeight - 105);
+  var baseScale = Math.min(vw / 1420, vh / 640) * cam.zoom;
+
+  var isoX = (sx - vw * 0.5) / baseScale;
+  var isoY = (sy - vh * 0.54) / baseScale;
+
+  var ry = isoY / 0.62;
+  var rx = isoX + ry * 0.28;
+
+  if (cam.rot !== 0) {
+    var cs = Math.cos(-cam.rot);
+    var sn = Math.sin(-cam.rot);
+    var tx = rx * cs - ry * sn;
+    var ty = rx * sn + ry * cs;
+    rx = tx;
+    ry = ty;
+  }
+
+  return { x: rx + cam.x, y: ry + cam.y };
+}
+
+function toggleCameraMode() {
+  cameraFollow = !cameraFollow;
+  document.getElementById("cam-btn").innerText = cameraFollow ? "Camera: Perto" : "Camera: Casa";
+}
 
 function fillRoundRect(c, x, y, w, h, r) {
   var rad = Math.min(r || 0, Math.abs(w) / 2, Math.abs(h) / 2);
@@ -184,31 +268,75 @@ function strokeRoundRect(c, x, y, w, h, r) {
   c.stroke();
 }
 
-function fitCanvas() {
-  var wrap = document.getElementById("game-wrap");
-  if (!wrap) return;
-  var availW = wrap.clientWidth - 4;
-  var availH = wrap.clientHeight - 4;
-  if (availW <= 0 || availH <= 0) {
-    availW = window.innerWidth - 6;
-    availH = window.innerHeight - 104;
-  }
-  var ratio = 1280 / 760;
-  var w = availW;
-  var h = w / ratio;
-  if (h > availH) {
-    h = availH;
-    w = h * ratio;
-  }
-  canvas.style.width = Math.floor(Math.max(260, w)) + "px";
-  canvas.style.height = Math.floor(Math.max(160, h)) + "px";
+// Desenha uma caixa 3D real com topo, frente e laterais iluminadas
+function drawBox3D(x1, y1, z1, x2, y2, z2, topColor, frontColor, sideColor, strokeCol) {
+  var p000 = project3D(x1, y1, z1);
+  var p100 = project3D(x2, y1, z1);
+  var p110 = project3D(x2, y2, z1);
+  var p010 = project3D(x1, y2, z1);
+
+  var p001 = project3D(x1, y1, z2);
+  var p101 = project3D(x2, y1, z2);
+  var p111 = project3D(x2, y2, z2);
+  var p011 = project3D(x1, y2, z2);
+
+  // Face lateral esquerda (x1)
+  ctx.fillStyle = sideColor;
+  ctx.beginPath();
+  ctx.moveTo(p000.x, p000.y);
+  ctx.lineTo(p010.x, p010.y);
+  ctx.lineTo(p011.x, p011.y);
+  ctx.lineTo(p001.x, p001.y);
+  ctx.closePath();
+  ctx.fill();
+  if (strokeCol) { ctx.strokeStyle = strokeCol; ctx.lineWidth = 1; ctx.stroke(); }
+
+  // Face frontal (y2 - voltada para a camera)
+  ctx.fillStyle = frontColor;
+  ctx.beginPath();
+  ctx.moveTo(p010.x, p010.y);
+  ctx.lineTo(p110.x, p110.y);
+  ctx.lineTo(p111.x, p111.y);
+  ctx.lineTo(p011.x, p011.y);
+  ctx.closePath();
+  ctx.fill();
+  if (strokeCol) { ctx.strokeStyle = strokeCol; ctx.lineWidth = 1; ctx.stroke(); }
+
+  // Face superior (z2 - topo)
+  ctx.fillStyle = topColor;
+  ctx.beginPath();
+  ctx.moveTo(p001.x, p001.y);
+  ctx.lineTo(p101.x, p101.y);
+  ctx.lineTo(p111.x, p111.y);
+  ctx.lineTo(p011.x, p011.y);
+  ctx.closePath();
+  ctx.fill();
+  if (strokeCol) { ctx.strokeStyle = strokeCol; ctx.lineWidth = 1.2; ctx.stroke(); }
 }
-window.addEventListener("resize", fitCanvas);
-window.addEventListener("orientationchange", function() { setTimeout(fitCanvas, 150); });
+
+function drawFloorQuad3D(x1, y1, x2, y2, fillCol, borderCol) {
+  var a = project3D(x1, y1, 0);
+  var b = project3D(x2, y1, 0);
+  var c = project3D(x2, y2, 0);
+  var d = project3D(x1, y2, 0);
+  ctx.fillStyle = fillCol;
+  ctx.beginPath();
+  ctx.moveTo(a.x, a.y);
+  ctx.lineTo(b.x, b.y);
+  ctx.lineTo(c.x, c.y);
+  ctx.lineTo(d.x, d.y);
+  ctx.closePath();
+  ctx.fill();
+  if (borderCol) {
+    ctx.strokeStyle = borderCol;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+  }
+}
 
 var defaultState = {
-  dandara: { name: "Dandara", coins: 20, xp: 40, x: 255, y: 270, photo: null, color: "#ec4899", completed: [] },
-  rael:    { name: "Rael",    coins: 15, xp: 30, x: 255, y: 665, photo: null, color: "#3b82f6", completed: [] },
+  dandara: { name: "Dandara", coins: 20, xp: 40, x: -370, y: -90, photo: null, color: "#ec4899", completed: [] },
+  rael:    { name: "Rael",    coins: 15, xp: 30, x: -370, y: 295, photo: null, color: "#3b82f6", completed: [] },
   pending: [],
   rewards: [
     { id: 1, title: "Escolher o filme/desenho", cost: 60 },
@@ -220,7 +348,7 @@ var defaultState = {
 
 var state = defaultState;
 try {
-  var saved = localStorage.getItem("herois_casa_v5");
+  var saved = localStorage.getItem("herois_casa_3d_v1");
   if (saved) {
     var parsed = JSON.parse(saved);
     if (parsed && parsed.dandara && parsed.rael) state = parsed;
@@ -228,26 +356,26 @@ try {
 } catch (e) {}
 
 function saveState() {
-  try { localStorage.setItem("herois_casa_v5", JSON.stringify(state)); } catch (e) {}
+  try { localStorage.setItem("herois_casa_3d_v1", JSON.stringify(state)); } catch (e) {}
 }
 
 var activeTasks = {
-  dandara: { waypoints: [], queuedMission: null, workingMission: null, startTime: 0, lastTick: 0, earnedThisRun: 0, walkPhase: 0, lastStepSound: 0 },
-  rael:    { waypoints: [], queuedMission: null, workingMission: null, startTime: 0, lastTick: 0, earnedThisRun: 0, walkPhase: 0, lastStepSound: 0 }
+  dandara: { waypoints: [], queuedMission: null, workingMission: null, startTime: 0, lastTick: 0, earnedThisRun: 0, walkPhase: 0, lastStepSound: 0, facing: 0 },
+  rael:    { waypoints: [], queuedMission: null, workingMission: null, startTime: 0, lastTick: 0, earnedThisRun: 0, walkPhase: 0, lastStepSound: 0, facing: 0 }
 };
 
-// Cards extra grandes (190 x 124 px) com espacamento otimizado para os avatares gigantes
+// Missoes distribuidas nos comodos 3D (x: -620..620, y: -370..370)
 var missions = [
-  { id: "cama_d",   icon: "CAMA",   short: "Arrumar Cama",    title: "Arrumar a cama",                x: 225, y: 145, coins: 12, xp: 15 },
-  { id: "cama_r",   icon: "CAMA",   short: "Arrumar Cama",    title: "Arrumar a cama",                x: 225, y: 540, coins: 12, xp: 15 },
-  { id: "dentes_m", icon: "DENTES", short: "Escovar Dentes",  title: "Escovar os dentes",             x: 470, y: 145, coins: 6,  xp: 10 },
-  { id: "banho",    icon: "BANHO",  short: "Tomar Banho",     title: "Tomar banho",                   x: 668, y: 145, coins: 6,  xp: 10 },
-  { id: "cafe",     icon: "CAFE",   short: "Cafe / Almoco",   title: "Tomar cafe / Almocar",          x: 878, y: 175, coins: 6,  xp: 10 },
-  { id: "jantar",   icon: "JANTAR", short: "Jantar Tudo",     title: "Jantar tudo",                   x: 1085, y: 175, coins: 6, xp: 10 },
-  { id: "agua",     icon: "AGUA",   short: "Beber Agua",      title: "Beber agua",                    x: 1165, y: 380, coins: 12, xp: 15 },
-  { id: "tarefa",   icon: "LIVRO",  short: "Tarefa / Ler",    title: "Fazer tarefa / Ler 20min",      x: 485, y: 550, coins: 18, xp: 20 },
-  { id: "paz",      icon: "PAZ",    short: "Paz Irmaos",      title: "Nao brigar com irmao(a)",       x: 725, y: 550, coins: 24, xp: 25 },
-  { id: "escola",   icon: "ESCOLA", short: "Ir p/ Escola",    title: "Arrumar p/ escola e comportar", x: 1020, y: 550, coins: 18, xp: 20 }
+  { id: "cama_d",   icon: "CAMA",   short: "Arrumar Cama",    title: "Arrumar a cama",                x: -415, y: -220, coins: 12, xp: 15 },
+  { id: "cama_r",   icon: "CAMA",   short: "Arrumar Cama",    title: "Arrumar a cama",                x: -415, y: 170,  coins: 12, xp: 15 },
+  { id: "dentes_m", icon: "DENTES", short: "Escovar Dentes",  title: "Escovar os dentes",             x: -165, y: -220, coins: 6,  xp: 10 },
+  { id: "banho",    icon: "BANHO",  short: "Tomar Banho",     title: "Tomar banho",                   x: 25,   y: -220, coins: 6,  xp: 10 },
+  { id: "cafe",     icon: "CAFE",   short: "Cafe / Almoco",   title: "Tomar cafe / Almocar",          x: 245,  y: -195, coins: 6,  xp: 10 },
+  { id: "jantar",   icon: "JANTAR", short: "Jantar Tudo",     title: "Jantar tudo",                   x: 455,  y: -195, coins: 6,  xp: 10 },
+  { id: "agua",     icon: "AGUA",   short: "Beber Agua",      title: "Beber agua",                    x: 525,  y: 10,   coins: 12, xp: 15 },
+  { id: "tarefa",   icon: "LIVRO",  short: "Tarefa / Ler",    title: "Fazer tarefa / Ler 20min",      x: -155, y: 175,  coins: 18, xp: 20 },
+  { id: "paz",      icon: "PAZ",    short: "Paz Irmaos",      title: "Nao brigar com irmao(a)",       x: 85,   y: 175,  coins: 24, xp: 25 },
+  { id: "escola",   icon: "ESCOLA", short: "Ir p/ Escola",    title: "Arrumar p/ escola e comportar", x: 380,  y: 175,  coins: 18, xp: 20 }
 ];
 
 var flyingCoins = [];
@@ -255,6 +383,7 @@ var confetti = [];
 var loadedImages = {};
 var audioCtx = null;
 var lastFrameTime = Date.now();
+var missionScreenBoxes = []; // Guarda posicoes projetadas dos cards 3D para clique exato
 
 function getAudioCtx() {
   try {
@@ -327,24 +456,26 @@ function playApplauseAndCheer() {
   } catch (e) {}
 }
 
-function spawnFlyingCoin(heroKey, startX, startY, val) {
+function spawnFlyingCoin(heroKey, wx, wy, wz, val) {
   flyingCoins.push({
-    heroKey: heroKey, x: startX, y: startY,
-    sx: startX, sy: startY,
-    dx: heroKey === "dandara" ? 185 : 405, dy: 22,
+    heroKey: heroKey,
+    wx: wx, wy: wy, wz: wz,
+    sx: wx, sy: wy, sz: wz,
+    dx: heroKey === "dandara" ? -420 : -220, dy: -360, dz: 140,
     t: 0, val: val
   });
 }
 
-function spawnConfetti(x, y) {
+function spawnConfetti(wx, wy, wz) {
   var colors = ["#f59e0b", "#ec4899", "#3b82f6", "#10b981", "#fde047"];
-  for (var i = 0; i < 26; i++) {
-    var angle = (Math.PI * 2 * i) / 26;
-    var speed = 3.2 + (i % 4);
+  for (var i = 0; i < 28; i++) {
+    var angle = (Math.PI * 2 * i) / 28;
+    var speed = 3 + (i % 4);
     confetti.push({
-      x: x, y: y,
+      wx: wx, wy: wy, wz: wz,
       vx: Math.cos(angle) * speed,
-      vy: Math.sin(angle) * speed - 3.5,
+      vy: Math.sin(angle) * speed,
+      vz: 4.5 + (i % 3),
       color: colors[i % colors.length],
       life: 1
     });
@@ -352,9 +483,9 @@ function spawnConfetti(x, y) {
 }
 
 function buildPathTo(startX, startY, destX, destY) {
-  var hallY = 380;
+  var hallY = 10;
   var points = [];
-  if (Math.abs(startY - destY) > 100) {
+  if (Math.abs(startY - destY) > 105) {
     points.push({ x: startX, y: hallY });
     points.push({ x: destX, y: hallY });
   }
@@ -362,46 +493,36 @@ function buildPathTo(startX, startY, destX, destY) {
   return points;
 }
 
-function getCanvasCoords(clientX, clientY) {
-  var rect = canvas.getBoundingClientRect();
-  if (!rect.width || !rect.height) return { x: 640, y: 380 };
-  var scaleX = canvas.width / rect.width;
-  var scaleY = canvas.height / rect.height;
-  return {
-    x: (clientX - rect.left) * scaleX,
-    y: (clientY - rect.top) * scaleY
-  };
-}
-
-function handleCanvasTap(clientX, clientY) {
+function handleTap(clientX, clientY) {
   getAudioCtx();
-  var pt = getCanvasCoords(clientX, clientY);
-  var clickX = pt.x;
-  var clickY = pt.y;
+  var rect = canvas.getBoundingClientRect();
+  var sx = clientX - rect.left;
+  var sy = clientY - rect.top;
 
-  // Permite clicar diretamente no avatar para selecionar a crianca
-  var dDist = Math.hypot(clickX - state.dandara.x, clickY - (state.dandara.y - 30));
-  var rDist = Math.hypot(clickX - state.rael.x, clickY - (state.rael.y - 30));
-  if (dDist < 58 && dDist <= rDist) {
+  // 1. Verifica clique direto nos avatares 3D
+  var dHead = project3D(state.dandara.x, state.dandara.y, 48);
+  var rHead = project3D(state.rael.x, state.rael.y, 44);
+  if (Math.hypot(sx - dHead.x, sy - dHead.y) < 55 * dHead.scale) {
     selectHero("dandara");
     return;
   }
-  if (rDist < 55) {
+  if (Math.hypot(sx - rHead.x, sy - rHead.y) < 52 * rHead.scale) {
     selectHero("rael");
     return;
   }
 
-  var h = state[selectedHero];
-  var act = activeTasks[selectedHero];
-
+  // 2. Verifica clique nos cards flutuantes 3D das tarefas
   var clickedMission = null;
-  for (var i = 0; i < missions.length; i++) {
-    var m = missions[i];
-    if (Math.abs(clickX - m.x) <= 96 && Math.abs(clickY - m.y) <= 64) {
-      clickedMission = m;
+  for (var i = 0; i < missionScreenBoxes.length; i++) {
+    var box = missionScreenBoxes[i];
+    if (sx >= box.x1 && sx <= box.x2 && sy >= box.y1 && sy <= box.y2) {
+      clickedMission = box.mission;
       break;
     }
   }
+
+  var h = state[selectedHero];
+  var act = activeTasks[selectedHero];
 
   if (clickedMission) {
     if (h.completed.indexOf(clickedMission.id) > -1) {
@@ -410,14 +531,16 @@ function handleCanvasTap(clientX, clientY) {
     }
     act.workingMission = null;
     act.queuedMission = clickedMission;
-    var stopY = clickedMission.y === 380 ? clickedMission.y + 85 : clickedMission.y + 74;
+    var stopY = clickedMission.y === 10 ? clickedMission.y + 85 : clickedMission.y + 72;
     act.waypoints = buildPathTo(h.x, h.y, clickedMission.x, stopY);
     document.getElementById("live-status").innerText = h.name + " indo para: " + clickedMission.title;
   } else {
+    // 3. Caminha livremente pela casa 3D ate o ponto tocado no chao
+    var wPt = screenToWorld(sx, sy);
     act.workingMission = null;
     act.queuedMission = null;
-    var tx = Math.max(75, Math.min(1205, clickX));
-    var ty = Math.max(115, Math.min(705, clickY));
+    var tx = Math.max(-550, Math.min(550, wPt.x));
+    var ty = Math.max(-290, Math.min(315, wPt.y));
     act.waypoints = buildPathTo(h.x, h.y, tx, ty);
   }
 }
@@ -425,12 +548,12 @@ function handleCanvasTap(clientX, clientY) {
 canvas.addEventListener("touchstart", function(e) {
   if (e.touches && e.touches.length > 0) {
     e.preventDefault();
-    handleCanvasTap(e.touches[0].clientX, e.touches[0].clientY);
+    handleTap(e.touches[0].clientX, e.touches[0].clientY);
   }
 }, { passive: false });
 
 canvas.addEventListener("mousedown", function(e) {
-  handleCanvasTap(e.clientX, e.clientY);
+  handleTap(e.clientX, e.clientY);
 });
 
 function updateHero(heroKey, now, dtFactor) {
@@ -447,6 +570,7 @@ function updateHero(heroKey, now, dtFactor) {
       var step = 5.4 * dtFactor;
       h.x += (dx / dist) * step;
       h.y += (dy / dist) * step;
+      act.facing = Math.atan2(dy, dx);
       act.walkPhase += 0.24 * dtFactor;
       if (now - act.lastStepSound > 260) {
         act.lastStepSound = now;
@@ -479,14 +603,14 @@ function updateHero(heroKey, now, dtFactor) {
       act.lastTick = now;
       var chunk = Math.max(1, Math.floor(m.coins / 6));
       act.earnedThisRun += chunk;
-      spawnFlyingCoin(heroKey, h.x, h.y - 75, chunk);
+      spawnFlyingCoin(heroKey, h.x, h.y, 110, chunk);
       playCoinSound(1046.5);
     }
 
     if (elapsed >= ACTION_DURATION) {
       var remaining = Math.max(1, m.coins - act.earnedThisRun);
-      spawnFlyingCoin(heroKey, h.x, h.y - 75, remaining);
-      spawnConfetti(h.x, h.y - 50);
+      spawnFlyingCoin(heroKey, h.x, h.y, 110, remaining);
+      spawnConfetti(h.x, h.y, 90);
       playApplauseAndCheer();
 
       h.completed.push(m.id);
@@ -516,80 +640,108 @@ function update() {
   updateHero("dandara", now, dtFactor);
   updateHero("rael", now, dtFactor);
 
+  // Interpolacao suave da camera 3D
+  var targetX = cameraFollow ? state[selectedHero].x : 0;
+  var targetY = cameraFollow ? state[selectedHero].y : 15;
+  var targetZoom = cameraFollow ? 1.48 : 1.0;
+  cam.x += (targetX - cam.x) * 0.08 * dtFactor;
+  cam.y += (targetY - cam.y) * 0.08 * dtFactor;
+  cam.zoom += (targetZoom - cam.zoom) * 0.08 * dtFactor;
+
   for (var i = flyingCoins.length - 1; i >= 0; i--) {
     var c = flyingCoins[i];
     c.t += 0.032 * dtFactor;
     if (c.t >= 1) {
       state[c.heroKey].coins += c.val;
       saveState();
-      updateHUD(c.heroKey);
+      updateHUD();
       flyingCoins.splice(i, 1);
     } else {
-      c.x = c.sx + (c.dx - c.sx) * c.t;
-      c.y = c.sy + (c.dy - c.sy) * c.t - Math.sin(c.t * Math.PI) * 100;
+      c.wx = c.sx + (c.dx - c.sx) * c.t;
+      c.wy = c.sy + (c.dy - c.sy) * c.t;
+      c.wz = c.sz + (c.dz - c.sz) * c.t + Math.sin(c.t * Math.PI) * 90;
     }
   }
 
   for (var j = confetti.length - 1; j >= 0; j--) {
     var p = confetti[j];
-    p.x += p.vx * dtFactor;
-    p.y += p.vy * dtFactor;
-    p.vy += 0.22 * dtFactor;
+    p.wx += p.vx * dtFactor;
+    p.wy += p.vy * dtFactor;
+    p.wz += p.vz * dtFactor;
+    p.vz -= 0.25 * dtFactor;
     p.life -= 0.018 * dtFactor;
     if (p.life <= 0) confetti.splice(j, 1);
   }
 }
 
-function drawHouse() {
-  // Pisos dos comodos
-  ctx.fillStyle = "#f3e8d2"; ctx.fillRect(18, 18, 345, 300);      // Quarto Dandara
-  ctx.fillStyle = "#ead7b7"; ctx.fillRect(18, 438, 345, 304);     // Quarto Rael
-  ctx.fillStyle = "#f1f5f9"; ctx.fillRect(18, 326, 1244, 104);    // Corredor central
-  ctx.fillStyle = "#e0f2fe"; ctx.fillRect(375, 18, 385, 300);     // Banheiro
-  ctx.fillStyle = "#f8fafc"; ctx.fillRect(772, 18, 490, 300);     // Cozinha
-  ctx.fillStyle = "#e7d3b5"; ctx.fillRect(375, 438, 480, 304);    // Sala & Estudos
-  ctx.fillStyle = "#ede9fe"; ctx.fillRect(867, 438, 395, 304);    // Saida Escola
+function drawHouse3D() {
+  // Base externa / Fundacao 3D da casa (efeito maquete arquitetonica)
+  drawBox3D(-635, -385, -28, 635, 385, 0, "#1e293b", "#0f172a", "#090d16", "#334155");
 
-  // Moveis
-  ctx.fillStyle = "#f472b6"; fillRoundRect(ctx, 32, 75, 85, 165, 12);    // Cama Dandara
-  ctx.fillStyle = "#fbcfe8"; fillRoundRect(ctx, 42, 85, 65, 32, 8);      // Travesseiro Dandara
+  // Pisos 3D dos 6 comodos + corredor central
+  drawFloorQuad3D(-615, -365, -270, -60, "#f3e8d2", "#cbd5e1"); // Quarto Dandara
+  drawFloorQuad3D(-615, 65,   -270, 365, "#ead7b7", "#cbd5e1"); // Quarto Rael
+  drawFloorQuad3D(-615, -55,  615,  60,  "#f1f5f9", "#cbd5e1"); // Corredor central
+  drawFloorQuad3D(-258, -365, 125,  -60, "#e0f2fe", "#bae6fd"); // Banheiro
+  drawFloorQuad3D(137,  -365, 615,  -60, "#f8fafc", "#e2e8f0"); // Cozinha
+  drawFloorQuad3D(-258, 65,   225,  365, "#e7d3b5", "#d6c09e"); // Sala & Estudos
+  drawFloorQuad3D(237,  65,   615,  365, "#ede9fe", "#ddd6fe"); // Saida Escola
 
-  ctx.fillStyle = "#3b82f6"; fillRoundRect(ctx, 32, 485, 85, 165, 12);   // Cama Rael
-  ctx.fillStyle = "#bfdbfe"; fillRoundRect(ctx, 42, 495, 65, 32, 8);     // Travesseiro Rael
+  // Paredes traseiras altas (Z = 0..78) para sensacao 3D real sem tampar os bonecos
+  drawBox3D(-625, -375, 0, 625, -363, 78, "#cbd5e1", "#94a3b8", "#64748b", "#475569"); // Parede Norte
+  drawBox3D(-625, -375, 0, -613, 375, 78, "#cbd5e1", "#94a3b8", "#64748b", "#475569"); // Parede Oeste
+  drawBox3D(613, -375, 0, 625, 375, 52, "#cbd5e1", "#94a3b8", "#64748b", "#475569");   // Parede Leste
 
-  ctx.fillStyle = "#b45309"; fillRoundRect(ctx, 815, 62, 405, 46, 12);   // Bancada Cozinha
-  ctx.fillStyle = "#475569"; fillRoundRect(ctx, 430, 660, 370, 62, 12);  // Sofa Sala
-  ctx.fillStyle = "#7c3aed"; fillRoundRect(ctx, 1155, 490, 88, 175, 12); // Porta Saida
+  // Divisorias internas 3D entre comodos (altura media 42px)
+  drawBox3D(-270, -365, 0, -258, -60, 44, "#e2e8f0", "#94a3b8", "#64748b", "#475569");
+  drawBox3D(125,  -365, 0, 137,  -60, 44, "#e2e8f0", "#94a3b8", "#64748b", "#475569");
+  drawBox3D(-270, 65,   0, -258, 365, 44, "#e2e8f0", "#94a3b8", "#64748b", "#475569");
+  drawBox3D(225,  65,   0, 237,  365, 44, "#e2e8f0", "#94a3b8", "#64748b", "#475569");
 
-  // Paredes
-  ctx.fillStyle = "#334155";
-  ctx.fillRect(8, 8, 1264, 12);
-  ctx.fillRect(8, 740, 1264, 12);
-  ctx.fillRect(8, 8, 12, 744);
-  ctx.fillRect(1260, 8, 12, 744);
+  // Parede frontal baixa (Z = 0..24) estilo corte arquitetonico
+  drawBox3D(-625, 363, 0, 625, 375, 24, "#cbd5e1", "#64748b", "#475569", "#334155");
 
-  ctx.fillRect(363, 18, 12, 300);
-  ctx.fillRect(760, 18, 12, 300);
-  ctx.fillRect(18, 318, 1244, 10);
-  ctx.fillRect(18, 430, 1244, 10);
-  ctx.fillRect(363, 438, 12, 304);
-  ctx.fillRect(855, 438, 12, 304);
+  // MOVEIS EM 3D VOLUMETRICOS
+  // Cama 3D Dandara
+  drawBox3D(-598, -335, 0, -515, -165, 24, "#f472b6", "#db2777", "#be185d", "#9d174d");
+  drawBox3D(-588, -325, 24, -525, -285, 34, "#fdf2f8", "#fbcfe8", "#f9a8d4", "#f472b6");
 
-  // Placas grandes dos comodos
-  var labels = [
-    ["QUARTO DANDARA", 32, 48],
-    ["QUARTO RAEL", 32, 468],
-    ["BANHEIRO", 390, 48],
-    ["COZINHA", 788, 48],
-    ["SALA & ESTUDOS", 390, 468],
-    ["SAIDA ESCOLA", 882, 468]
+  // Cama 3D Rael
+  drawBox3D(-598, 120, 0, -515, 290, 24, "#60a5fa", "#2563eb", "#1d4ed8", "#1e40af");
+  drawBox3D(-588, 130, 24, -525, 170, 34, "#eff6ff", "#bfdbfe", "#93c5fd", "#60a5fa");
+
+  // Pia e Banheira 3D no Banheiro
+  drawBox3D(-242, -350, 0, -145, -295, 36, "#ffffff", "#cbd5e1", "#94a3b8", "#64748b");
+  drawBox3D(10,   -350, 0, 110,  -275, 28, "#38bdf8", "#0284c7", "#0369a1", "#075985");
+
+  // Bancada e Mesa 3D da Cozinha
+  drawBox3D(175, -350, 0, 580, -300, 38, "#d97706", "#b45309", "#92400e", "#78350f");
+
+  // Sofa 3D da Sala & Estudos
+  drawBox3D(-205, 285, 0, 165, 345, 24, "#64748b", "#475569", "#334155", "#1e293b");
+  drawBox3D(-205, 325, 24, 165, 345, 44, "#94a3b8", "#64748b", "#475569", "#334155");
+
+  // Porta 3D Saida Escola
+  drawBox3D(535, 115, 0, 605, 285, 65, "#8b5cf6", "#7c3aed", "#6d28d9", "#4c1d95");
+
+  // Placas 3D dos comodos
+  var roomLabels = [
+    ["QUARTO DANDARA", -450, -342],
+    ["QUARTO RAEL",    -450, 88],
+    ["BANHEIRO",       -75,  -342],
+    ["COZINHA",        365,  -342],
+    ["SALA & ESTUDOS", -25,  88],
+    ["SAIDA ESCOLA",   415,  88]
   ];
-  ctx.font = "bold 19px Arial";
-  ctx.textAlign = "left";
-  ctx.textBaseline = "alphabetic";
-  for (var i = 0; i < labels.length; i++) {
-    ctx.fillStyle = "#0f172a";
-    ctx.fillText(labels[i][0], labels[i][1], labels[i][2]);
+  for (var i = 0; i < roomLabels.length; i++) {
+    var pt = project3D(roomLabels[i][1], roomLabels[i][2], 4);
+    ctx.save();
+    ctx.font = "bold " + Math.max(12, Math.round(17 * pt.scale)) + "px Arial";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
+    ctx.fillText(roomLabels[i][0], pt.x, pt.y);
+    ctx.restore();
   }
 }
 
@@ -600,161 +752,191 @@ function drawMissionIcon(iconType, done) {
 
   if (done) {
     ctx.beginPath();
-    ctx.moveTo(-15, 0);
-    ctx.lineTo(-4, 13);
-    ctx.lineTo(17, -13);
+    ctx.moveTo(-14, 0);
+    ctx.lineTo(-4, 12);
+    ctx.lineTo(16, -12);
     ctx.stroke();
     return;
   }
 
   if (iconType === "CAMA") {
-    ctx.fillRect(-18, -3, 36, 15);
-    ctx.fillRect(-18, -15, 11, 11);
-    ctx.fillRect(-18, 12, 6, 7);
-    ctx.fillRect(12, 12, 6, 7);
+    ctx.fillRect(-17, -3, 34, 14);
+    ctx.fillRect(-17, -14, 10, 10);
+    ctx.fillRect(-17, 11, 5, 6);
+    ctx.fillRect(12, 11, 5, 6);
   } else if (iconType === "DENTES") {
-    ctx.beginPath(); ctx.moveTo(-18, 6); ctx.lineTo(18, 6); ctx.stroke();
-    ctx.fillRect(4, -6, 14, 9);
+    ctx.beginPath(); ctx.moveTo(-17, 5); ctx.lineTo(17, 5); ctx.stroke();
+    ctx.fillRect(4, -5, 13, 8);
   } else if (iconType === "BANHO") {
-    ctx.beginPath(); ctx.arc(0, -7, 13, Math.PI, 0); ctx.stroke();
-    ctx.fillRect(-9, 1, 3.5, 7);
-    ctx.fillRect(0, 5, 3.5, 7);
-    ctx.fillRect(9, 1, 3.5, 7);
+    ctx.beginPath(); ctx.arc(0, -6, 12, Math.PI, 0); ctx.stroke();
+    ctx.fillRect(-8, 1, 3, 6);
+    ctx.fillRect(0, 4, 3, 6);
+    ctx.fillRect(8, 1, 3, 6);
   } else if (iconType === "CAFE" || iconType === "JANTAR") {
-    ctx.beginPath(); ctx.arc(0, 0, 15, 0, Math.PI * 2); ctx.stroke();
-    ctx.beginPath(); ctx.arc(0, 0, 7.5, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, 0, 14, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, 0, 7, 0, Math.PI * 2); ctx.stroke();
   } else if (iconType === "AGUA") {
     ctx.beginPath();
-    ctx.moveTo(0, -17);
-    ctx.quadraticCurveTo(16, 4, 0, 17);
-    ctx.quadraticCurveTo(-16, 4, 0, -17);
+    ctx.moveTo(0, -16);
+    ctx.quadraticCurveTo(15, 4, 0, 16);
+    ctx.quadraticCurveTo(-15, 4, 0, -16);
     ctx.fill();
   } else if (iconType === "LIVRO") {
-    ctx.strokeRect(-17, -13, 15, 25);
-    ctx.strokeRect(2, -13, 15, 25);
+    ctx.strokeRect(-16, -12, 14, 24);
+    ctx.strokeRect(2, -12, 14, 24);
   } else if (iconType === "PAZ") {
-    ctx.beginPath(); ctx.arc(-7, -6, 5, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.arc(7, -6, 5, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.arc(0, 4, 11, 0.1 * Math.PI, 0.9 * Math.PI); ctx.stroke();
+    ctx.beginPath(); ctx.arc(-6, -5, 4.5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(6, -5, 4.5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(0, 4, 10, 0.1 * Math.PI, 0.9 * Math.PI); ctx.stroke();
   } else if (iconType === "ESCOLA") {
-    fillRoundRect(ctx, -15, -10, 30, 25, 6);
-    ctx.strokeRect(-7, -17, 14, 7);
-  } else {
-    ctx.font = "bold 26px Arial";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText("?", 0, 0);
+    fillRoundRect(ctx, -14, -9, 28, 24, 5);
+    ctx.strokeRect(-6, -16, 12, 6);
   }
 }
 
-function drawMissions() {
-  for (var i = 0; i < missions.length; i++) {
-    var m = missions[i];
-    var dDone = state.dandara.completed.indexOf(m.id) > -1;
-    var rDone = state.rael.completed.indexOf(m.id) > -1;
-    var allDone = dDone && rDone;
+function drawMission3D(m, now) {
+  var dDone = state.dandara.completed.indexOf(m.id) > -1;
+  var rDone = state.rael.completed.indexOf(m.id) > -1;
+  var allDone = dDone && rDone;
 
-    ctx.save();
-    ctx.translate(m.x, m.y);
+  // Base luminosa no chao 3D (Z = 1)
+  var basePt = project3D(m.x, m.y, 1);
+  var pulse = 1 + Math.sin(now / 260) * 0.06;
+  ctx.save();
+  ctx.translate(basePt.x, basePt.y);
+  ctx.scale(basePt.scale, basePt.scale);
+  ctx.fillStyle = allDone ? "rgba(16, 185, 129, 0.25)" : "rgba(245, 158, 11, 0.32)";
+  ctx.beginPath(); ctx.ellipse(0, 0, 56 * pulse, 30 * pulse, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = allDone ? "#10b981" : "#f59e0b";
+  ctx.lineWidth = 3;
+  ctx.stroke();
 
-    // Sombra
-    ctx.fillStyle = "rgba(0, 0, 0, 0.38)";
-    fillRoundRect(ctx, -92, -55, 190, 124, 18);
+  // Haste holografica vertical ligando o chao ao card 3D
+  ctx.strokeStyle = allDone ? "rgba(16, 185, 129, 0.6)" : "rgba(251, 191, 36, 0.7)";
+  ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -34); ctx.stroke();
+  ctx.restore();
 
-    // Card extra grande da tarefa (188 x 122 px)
-    ctx.fillStyle = allDone ? "rgba(51, 65, 85, 0.96)" : "rgba(15, 23, 42, 0.96)";
-    fillRoundRect(ctx, -94, -59, 188, 122, 18);
+  // Card 3D flutuante (Z = 48 + flutuacao suave)
+  var bobZ = 48 + Math.sin(now / 320 + m.x) * 4;
+  var cardPt = project3D(m.x, m.y, bobZ);
+  var sc = cardPt.scale;
+  var cw = 182 * sc;
+  var ch = 116 * sc;
 
-    ctx.strokeStyle = allDone ? "#94a3b8" : "#f59e0b";
-    ctx.lineWidth = 4;
-    strokeRoundRect(ctx, -94, -59, 188, 122, 18);
+  missionScreenBoxes.push({
+    mission: m,
+    x1: cardPt.x - cw * 0.5,
+    y1: cardPt.y - ch * 0.5,
+    x2: cardPt.x + cw * 0.5,
+    y2: cardPt.y + ch * 0.5
+  });
 
-    // Caixa do icone
-    ctx.save();
-    ctx.translate(0, -25);
-    ctx.fillStyle = allDone ? "#10b981" : "#d97706";
-    fillRoundRect(ctx, -28, -24, 56, 48, 12);
-    drawMissionIcon(m.icon, allDone);
-    ctx.restore();
+  ctx.save();
+  ctx.translate(cardPt.x, cardPt.y);
+  ctx.scale(sc, sc);
 
-    // Nome da tarefa grande (18px)
-    ctx.fillStyle = "#ffffff";
-    ctx.font = "bold 18px Arial";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText(m.short, 0, 18);
+  // Sombra e borda 3D do card
+  ctx.fillStyle = "rgba(0, 0, 0, 0.45)";
+  fillRoundRect(ctx, -89, -53, 182, 116, 16);
 
-    // Valor em moedas grande (17px)
-    ctx.fillStyle = "#fde047";
-    ctx.font = "bold 17px Arial";
-    ctx.fillText("$ " + m.coins, 0, 44);
+  ctx.fillStyle = allDone ? "rgba(51, 65, 85, 0.96)" : "rgba(15, 23, 42, 0.96)";
+  fillRoundRect(ctx, -91, -58, 182, 116, 16);
 
-    // Bolinhas de conclusao
-    if (dDone) {
-      ctx.fillStyle = "#ec4899";
-      ctx.beginPath(); ctx.arc(-74, -39, 9.5, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = "#fff"; ctx.lineWidth = 2.5; ctx.stroke();
-    }
-    if (rDone) {
-      ctx.fillStyle = "#3b82f6";
-      ctx.beginPath(); ctx.arc(74, -39, 9.5, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = "#fff"; ctx.lineWidth = 2.5; ctx.stroke();
-    }
+  ctx.strokeStyle = allDone ? "#94a3b8" : "#f59e0b";
+  ctx.lineWidth = 3.8;
+  strokeRoundRect(ctx, -91, -58, 182, 116, 16);
 
-    ctx.restore();
+  // Caixa do icone
+  ctx.save();
+  ctx.translate(0, -24);
+  ctx.fillStyle = allDone ? "#10b981" : "#d97706";
+  fillRoundRect(ctx, -26, -22, 52, 44, 10);
+  drawMissionIcon(m.icon, allDone);
+  ctx.restore();
+
+  // Nome da tarefa grande e sempre visivel
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "bold 17px Arial";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(m.short, 0, 17);
+
+  // Valor em moedas
+  ctx.fillStyle = "#fde047";
+  ctx.font = "bold 16px Arial";
+  ctx.fillText("$ " + m.coins, 0, 42);
+
+  // Bolinhas de conclusao individual
+  if (dDone) {
+    ctx.fillStyle = "#ec4899";
+    ctx.beginPath(); ctx.arc(-72, -38, 9, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.stroke();
   }
+  if (rDone) {
+    ctx.fillStyle = "#3b82f6";
+    ctx.beginPath(); ctx.arc(72, -38, 9, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.stroke();
+  }
+
+  ctx.restore();
 }
 
-function drawFullBodyHero(heroKey, now) {
+function drawHero3D(heroKey, now) {
   var h = state[heroKey];
   var act = activeTasks[heroKey];
   var isRael = heroKey === "rael";
   var isWalking = act.waypoints.length > 0;
   var isWorking = !!act.workingMission;
-  // Avatares das criancas bem maiores (2.05x para Dandara e 1.88x para Rael)
-  var scale = isRael ? 1.88 : 2.05;
+  var bodyScale = isRael ? 1.92 : 2.1;
   var swing = isWalking ? Math.sin(act.walkPhase) * 12 : (isWorking ? Math.sin(now / 110) * 9 : 0);
+  var bounceZ = isWalking ? Math.abs(Math.sin(act.walkPhase)) * 6 : 0;
+
+  var basePt = project3D(h.x, h.y, bounceZ);
+  var sc = basePt.scale * bodyScale;
 
   ctx.save();
-  ctx.translate(h.x, h.y);
-  ctx.scale(scale, scale);
+  ctx.translate(basePt.x, basePt.y);
+  ctx.scale(sc, sc);
 
-  // Sombra no chao
-  ctx.fillStyle = "rgba(0, 0, 0, 0.28)";
-  ctx.beginPath(); ctx.ellipse(0, 23, 22, 8, 0, 0, Math.PI * 2); ctx.fill();
+  // Sombra projetada no chao 3D
+  ctx.fillStyle = "rgba(0, 0, 0, 0.34)";
+  ctx.beginPath(); ctx.ellipse(0, 3, 24, 11, 0, 0, Math.PI * 2); ctx.fill();
 
-  // Aro dourado pulsante sob o avatar selecionado
+  // Aro dourado 3D sob a crianca selecionada
   if (selectedHero === heroKey) {
     ctx.strokeStyle = "#fde047";
     ctx.lineWidth = 3.5;
-    ctx.beginPath(); ctx.ellipse(0, 23, 27, 11, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(0, 3, 30, 14, 0, 0, Math.PI * 2); ctx.stroke();
   }
 
-  // Bracos animados
-  ctx.lineWidth = 5.5;
+  // Bracos 3D com volume
+  ctx.lineWidth = 6;
   ctx.lineCap = "round";
   ctx.strokeStyle = "#fed7aa";
-  ctx.beginPath(); ctx.moveTo(-12, -11); ctx.lineTo(-18, 2 + swing * 0.5); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(12, -11); ctx.lineTo(18, 2 - swing * 0.5); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-12, -32); ctx.lineTo(-19, -17 + swing * 0.5); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(12, -32); ctx.lineTo(19, -17 - swing * 0.5); ctx.stroke();
 
   // Pernas
-  ctx.lineWidth = 7.5;
+  ctx.lineWidth = 8;
   ctx.strokeStyle = isRael ? "#1e3a8a" : "#334155";
-  ctx.beginPath(); ctx.moveTo(-6, 6); ctx.lineTo(-7 - swing * 0.6, 22); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(6, 6); ctx.lineTo(7 + swing * 0.6, 22); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-6, -14); ctx.lineTo(-7 - swing * 0.6, 2); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(6, -14); ctx.lineTo(7 + swing * 0.6, 2); ctx.stroke();
 
-  // Sapatos
+  // Sapatos 3D
   ctx.fillStyle = "#0f172a";
-  fillRoundRect(ctx, -12 - swing * 0.6, 19, 9, 5, 2.5);
-  fillRoundRect(ctx, 3 + swing * 0.6, 19, 9, 5, 2.5);
+  fillRoundRect(ctx, -12 - swing * 0.6, -1, 10, 5.5, 2.5);
+  fillRoundRect(ctx, 2 + swing * 0.6, -1, 10, 5.5, 2.5);
 
-  // Corpo / Camiseta colorida
-  ctx.fillStyle = isRael ? "#2563eb" : "#db2777";
-  fillRoundRect(ctx, -13, -15, 26, 23, 7);
+  // Tronco / Camiseta com sombreamento 3D
+  ctx.fillStyle = isRael ? "#1d4ed8" : "#be185d";
+  fillRoundRect(ctx, -14, -36, 28, 24, 8);
+  ctx.fillStyle = isRael ? "#3b82f6" : "#ec4899";
+  fillRoundRect(ctx, -12, -36, 22, 22, 7);
 
-  // Cabeca bem grande para destacar foto/rosto
+  // Cabeca 3D grande com luz e borda
   ctx.beginPath();
-  ctx.arc(0, -32, 20, 0, Math.PI * 2);
+  ctx.arc(0, -54, 21, 0, Math.PI * 2);
   ctx.fillStyle = "#fed7aa";
   ctx.fill();
   ctx.lineWidth = 3;
@@ -763,53 +945,50 @@ function drawFullBodyHero(heroKey, now) {
 
   if (h.photo && loadedImages[heroKey]) {
     ctx.save();
-    ctx.beginPath(); ctx.arc(0, -32, 18, 0, Math.PI * 2); ctx.clip();
-    ctx.drawImage(loadedImages[heroKey], -18, -50, 36, 36);
+    ctx.beginPath(); ctx.arc(0, -54, 19, 0, Math.PI * 2); ctx.clip();
+    ctx.drawImage(loadedImages[heroKey], -19, -73, 38, 38);
     ctx.restore();
   } else {
-    // Cabelo estilizado
     ctx.fillStyle = isRael ? "#451a03" : "#78350f";
     if (!isRael) {
-      // Cabelo comprido Dandara
-      fillRoundRect(ctx, -21, -38, 7, 24, 4);
-      fillRoundRect(ctx, 14, -38, 7, 24, 4);
+      fillRoundRect(ctx, -22, -60, 7.5, 25, 4);
+      fillRoundRect(ctx, 14.5, -60, 7.5, 25, 4);
     }
     ctx.beginPath();
-    ctx.arc(0, -35, 19.5, Math.PI, 0);
+    ctx.arc(0, -57, 20.5, Math.PI, 0);
     ctx.fill();
 
-    // Olhos e sorriso
     ctx.fillStyle = "#0f172a";
-    ctx.beginPath(); ctx.arc(-6.5, -32, 2.6, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.arc(6.5, -32, 2.6, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.arc(0, -27, 5.5, 0.1 * Math.PI, 0.9 * Math.PI);
-    ctx.lineWidth = 2.2; ctx.strokeStyle = "#0f172a"; ctx.stroke();
+    ctx.beginPath(); ctx.arc(-6.5, -54, 2.7, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(6.5, -54, 2.7, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(0, -49, 6, 0.1 * Math.PI, 0.9 * Math.PI);
+    ctx.lineWidth = 2.3; ctx.strokeStyle = "#0f172a"; ctx.stroke();
   }
 
-  // Etiqueta grande com o nome do personagem
-  ctx.fillStyle = "rgba(15,23,42,0.94)";
-  fillRoundRect(ctx, -38, -71, 76, 20, 6);
+  // Etiqueta flutuante com nome
+  ctx.fillStyle = "rgba(15,23,42,0.95)";
+  fillRoundRect(ctx, -38, -94, 76, 20, 6);
   ctx.strokeStyle = h.color;
-  ctx.lineWidth = 1.5;
-  strokeRoundRect(ctx, -38, -71, 76, 20, 6);
+  ctx.lineWidth = 1.6;
+  strokeRoundRect(ctx, -38, -94, 76, 20, 6);
 
   ctx.fillStyle = "#fff";
   ctx.font = "bold 12px Arial";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText(h.name, 0, -61);
+  ctx.fillText(h.name, 0, -84);
 
   if (isWorking) {
     var elapsed = Math.min(ACTION_DURATION, now - act.startTime);
     var pct = elapsed / ACTION_DURATION;
     var secsLeft = Math.ceil((ACTION_DURATION - elapsed) / 1000);
     ctx.fillStyle = "rgba(15,23,42,0.96)";
-    fillRoundRect(ctx, -50, -96, 100, 21, 9);
+    fillRoundRect(ctx, -50, -119, 100, 21, 9);
     ctx.fillStyle = "#10b981";
-    fillRoundRect(ctx, -47, -93, 94 * pct, 15, 7);
+    fillRoundRect(ctx, -47, -116, 94 * pct, 15, 7);
     ctx.fillStyle = "#fff";
     ctx.font = "bold 12px Arial";
-    ctx.fillText(secsLeft + "s", 0, -85.5);
+    ctx.fillText(secsLeft + "s", 0, -108.5);
   }
 
   ctx.restore();
@@ -817,35 +996,61 @@ function drawFullBodyHero(heroKey, now) {
 
 function draw() {
   var now = Date.now();
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  drawHouse();
-  drawMissions();
+  var wrap = document.getElementById("game-wrap");
+  var vw = (wrap && wrap.clientWidth) ? wrap.clientWidth : window.innerWidth;
+  var vh = (wrap && wrap.clientHeight) ? wrap.clientHeight : (window.innerHeight - 105);
 
-  // Desenha primeiro quem esta mais acima para sobreposicao natural
-  if (state.dandara.y <= state.rael.y) {
-    drawFullBodyHero("dandara", now);
-    drawFullBodyHero("rael", now);
-  } else {
-    drawFullBodyHero("rael", now);
-    drawFullBodyHero("dandara", now);
+  // Fundo ceu/ambiente 3D
+  var bgGrad = ctx.createLinearGradient(0, 0, 0, vh);
+  bgGrad.addColorStop(0, "#090d16");
+  bgGrad.addColorStop(1, "#1e293b");
+  ctx.fillStyle = bgGrad;
+  ctx.fillRect(0, 0, vw, vh);
+
+  drawHouse3D();
+
+  // Ordenacao de profundidade 3D (Painter's Algorithm) entre cards e criancas
+  missionScreenBoxes = [];
+  var renderables = [];
+
+  for (var i = 0; i < missions.length; i++) {
+    renderables.push({ type: "mission", y: missions[i].y, data: missions[i] });
+  }
+  renderables.push({ type: "hero", y: state.dandara.y, key: "dandara" });
+  renderables.push({ type: "hero", y: state.rael.y, key: "rael" });
+
+  renderables.sort(function(a, b) { return a.y - b.y; });
+
+  for (var r = 0; r < renderables.length; r++) {
+    var item = renderables[r];
+    if (item.type === "mission") {
+      drawMission3D(item.data, now);
+    } else {
+      drawHero3D(item.key, now);
+    }
   }
 
+  // Moedas 3D voando
   for (var cIdx = 0; cIdx < flyingCoins.length; cIdx++) {
     var c = flyingCoins[cIdx];
+    var cp = project3D(c.wx, c.wy, c.wz);
+    var rad = Math.max(14, 21 * cp.scale);
     ctx.fillStyle = "#fbbf24";
-    ctx.beginPath(); ctx.arc(c.x, c.y, 21, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(cp.x, cp.y, rad, 0, Math.PI * 2); ctx.fill();
     ctx.strokeStyle = "#b45309"; ctx.lineWidth = 3; ctx.stroke();
     ctx.fillStyle = "#000";
-    ctx.font = "bold 16px Arial";
+    ctx.font = "bold " + Math.max(12, Math.round(16 * cp.scale)) + "px Arial";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText("+" + c.val, c.x, c.y);
+    ctx.fillText("+" + c.val, cp.x, cp.y);
   }
 
+  // Confetes 3D
   for (var pIdx = 0; pIdx < confetti.length; pIdx++) {
     var p = confetti[pIdx];
+    var pp = project3D(p.wx, p.wy, p.wz);
     ctx.fillStyle = p.color;
-    ctx.fillRect(p.x, p.y, 11, 11);
+    ctx.fillRect(pp.x, pp.y, 10 * pp.scale, 10 * pp.scale);
   }
 }
 
@@ -864,7 +1069,7 @@ function selectHero(heroKey) {
   selectedHero = heroKey;
   document.getElementById("card-dandara").className = "hero-card" + (heroKey === "dandara" ? " selected-dandara" : "");
   document.getElementById("card-rael").className = "hero-card" + (heroKey === "rael" ? " selected-rael" : "");
-  document.getElementById("live-status").innerText = state[heroKey].name + " selecionado(a). Toque em uma tarefa!";
+  document.getElementById("live-status").innerText = state[heroKey].name + " selecionado(a). Toque em uma tarefa 3D!";
   if (document.getElementById("shop-modal").className.indexOf("open") > -1) openShop();
 }
 
@@ -978,8 +1183,8 @@ function closeModals() {
   for (var i = 0; i < modals.length; i++) modals[i].className = "modal";
 }
 
-fitCanvas();
-setTimeout(fitCanvas, 200);
+resizeCanvas();
+setTimeout(resizeCanvas, 200);
 updateHUD();
 loop();
 </script>
