@@ -1,9 +1,9 @@
-<!DOCTYPE html>
+html_content = """<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Heróis da Casa - Edição Casa Completa</title>
+<title>Heróis da Casa - Edição Casa Completa (Mobile + PC)</title>
 <style>
   :root {
     --bg: #0f172a;
@@ -14,64 +14,69 @@
     --pink: #ec4899;
     --text: #f8fafc;
   }
-  * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
-  body {
+  * { box-sizing: border-box; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+  html, body {
     margin: 0; padding: 0; background: var(--bg); color: var(--text);
     font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-    display: flex; flex-direction: column; height: 100vh; overflow: hidden;
+    display: flex; flex-direction: column; width: 100%; height: 100dvh; overflow: hidden;
   }
   .hud {
-    background: var(--panel); padding: 8px 12px; display: flex;
+    background: var(--panel); padding: 6px 10px; display: flex;
     align-items: center; justify-content: space-between;
-    border-bottom: 3px solid #334155; gap: 8px; flex-wrap: wrap; z-index: 5;
+    border-bottom: 2px solid #334155; gap: 6px; flex-wrap: wrap; z-index: 5;
+    flex-shrink: 0;
   }
-  .heroes-hud { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .heroes-hud { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
   .hero-card {
-    background: #0f172a; border: 2px solid #334155; border-radius: 14px;
-    padding: 5px 12px; display: flex; align-items: center; gap: 8px;
-    cursor: pointer; transition: 0.15s; font-size: 13px;
+    background: #0f172a; border: 2px solid #334155; border-radius: 12px;
+    padding: 4px 10px; display: flex; align-items: center; gap: 6px;
+    cursor: pointer; transition: 0.15s; font-size: 12px;
   }
-  .hero-card.selected-dandara { border-color: var(--pink); box-shadow: 0 0 12px rgba(236,72,153,0.5); background: rgba(236,72,153,0.18); }
-  .hero-card.selected-rael { border-color: var(--blue); box-shadow: 0 0 12px rgba(59,130,246,0.5); background: rgba(59,130,246,0.18); }
+  .hero-card.selected-dandara { border-color: var(--pink); box-shadow: 0 0 10px rgba(236,72,153,0.45); background: rgba(236,72,153,0.18); }
+  .hero-card.selected-rael { border-color: var(--blue); box-shadow: 0 0 10px rgba(59,130,246,0.45); background: rgba(59,130,246,0.18); }
   .coin-counter {
-    background: #451a03; border: 1px solid #f59e0b; padding: 2px 8px;
-    border-radius: 12px; color: #fde047; font-weight: 900; transition: transform 0.15s;
+    background: #451a03; border: 1px solid #f59e0b; padding: 2px 7px;
+    border-radius: 10px; color: #fde047; font-weight: 900; transition: transform 0.15s;
   }
-  .coin-counter.bump { transform: scale(1.28); }
-  .badge-xp { color: #6ee7b7; font-weight: bold; }
-  .hud-actions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .coin-counter.bump { transform: scale(1.25); }
+  .badge-xp { color: #6ee7b7; font-weight: bold; font-size: 11px; }
+  .hud-actions { display: flex; gap: 5px; align-items: center; flex-wrap: wrap; }
   .icon-btn {
-    background: #334155; border: none; color: #fff; padding: 7px 11px;
-    border-radius: 10px; cursor: pointer; font-size: 12px; font-weight: bold;
+    background: #334155; border: none; color: #fff; padding: 6px 9px;
+    border-radius: 9px; cursor: pointer; font-size: 11px; font-weight: bold;
   }
-  .icon-btn:active { transform: scale(0.96); }
+  .icon-btn:active { transform: scale(0.95); }
 
   .game-wrapper {
     flex: 1; position: relative; display: flex; align-items: center;
-    justify-content: center; background: #090d16; overflow: hidden; padding: 6px;
+    justify-content: center; background: #090d16; overflow: hidden; padding: 4px;
+    min-height: 0;
   }
   canvas {
-    border-radius: 14px; border: 4px solid #334155;
-    max-width: 100%; max-height: 100%; box-shadow: 0 12px 30px rgba(0,0,0,0.7);
+    border-radius: 12px; border: 3px solid #334155;
+    width: 100%; height: 100%; max-width: 900px; max-height: 560px;
+    object-fit: contain;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.65);
     touch-action: none; cursor: pointer;
+    display: block;
   }
 
   .status-bar {
-    background: var(--panel); padding: 7px 14px; display: flex;
+    background: var(--panel); padding: 6px 12px; display: flex;
     justify-content: space-between; align-items: center; border-top: 2px solid #334155;
-    font-size: 12px; color: #cbd5e1; gap: 10px; flex-wrap: wrap;
+    font-size: 11px; color: #cbd5e1; gap: 8px; flex-wrap: wrap; flex-shrink: 0;
   }
 
   .modal {
     display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.82);
-    z-index: 50; align-items: center; justify-content: center; padding: 16px;
+    z-index: 50; align-items: center; justify-content: center; padding: 14px;
   }
   .modal.open { display: flex; }
   .modal-card {
     background: #1e293b; border: 2px solid #475569; border-radius: 16px;
-    width: 100%; max-width: 440px; max-height: 85vh; overflow-y: auto; padding: 18px;
+    width: 100%; max-width: 440px; max-height: 85dvh; overflow-y: auto; padding: 16px;
   }
-  .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
   .close-btn { background: #ef4444; border: none; color: #fff; width: 30px; height: 30px; border-radius: 50%; font-weight: bold; cursor: pointer; }
   .shop-item, .pending-item {
     background: #0f172a; padding: 10px 12px; border-radius: 12px; margin-bottom: 8px;
@@ -121,7 +126,7 @@
 </div>
 
 <div class="status-bar">
-  <div id="live-status">👆 Selecione <b>Dandara</b> ou <b>Rael</b> acima e toque em qualquer tarefa nos cômodos!</div>
+  <div id="live-status">👆 Toque em <b>Dandara</b> ou <b>Rael</b> e depois toque em uma tarefa na casa!</div>
   <div style="color:#94a3b8">⏱️ Ação: <b>30s</b> • Passos + Aplausos</div>
 </div>
 
@@ -160,9 +165,28 @@
 
 <script>
 const PIN_CODE = "1203";
-const ACTION_DURATION = 30000; // 30 segundos por tarefa
+const ACTION_DURATION = 30000;
 let selectedHero = "dandara";
 let soundEnabled = true;
+
+const canvas = document.getElementById("houseCanvas");
+const ctx = canvas.getContext("2d");
+
+// Polyfill para roundRect em navegadores mobile mais antigos
+if (!ctx.roundRect) {
+  ctx.roundRect = function(x, y, w, h, r) {
+    const radius = typeof r === "number" ? r : (Array.isArray(r) ? r[0] : 0);
+    const rad = Math.min(radius, Math.abs(w) / 2, Math.abs(h) / 2);
+    this.beginPath();
+    this.moveTo(x + rad, y);
+    this.arcTo(x + w, y, x + w, y + h, rad);
+    this.arcTo(x + w, y + h, x, y + h, rad);
+    this.arcTo(x, y + h, x, y, rad);
+    this.arcTo(x, y, x + w, y, rad);
+    this.closePath();
+    return this;
+  };
+}
 
 const defaultState = {
   dandara: { name: "Dandara", coins: 20, xp: 40, x: 170, y: 185, targetX: 170, targetY: 185, photo: null, color: "#ec4899", completed: [] },
@@ -177,14 +201,15 @@ const defaultState = {
 };
 
 let state = JSON.parse(localStorage.getItem("herois_casa_completa_v1")) || defaultState;
-function saveState() { localStorage.setItem("herois_casa_completa_v1", JSON.stringify(state)); }
+function saveState() {
+  try { localStorage.setItem("herois_casa_completa_v1", JSON.stringify(state)); } catch(e) {}
+}
 
 const activeTasks = {
   dandara: { waypoints: [], queuedMission: null, workingMission: null, startTime: 0, lastTick: 0, earnedThisRun: 0, walkPhase: 0, lastStepSound: 0, facing: 1 },
   rael:    { waypoints: [], queuedMission: null, workingMission: null, startTime: 0, lastTick: 0, earnedThisRun: 0, walkPhase: 0, lastStepSound: 0, facing: 1 }
 };
 
-// Missões posicionadas exatamente junto aos móveis correspondentes
 const missions = [
   { id: "cama_d",   room: "Quarto Dandara", short: "Arrumar cama",   title: "🛏️ Arrumar a cama",               x: 115, y: 145, coins: 12, xp: 15 },
   { id: "cama_r",   room: "Quarto Rael",    short: "Arrumar cama",   title: "🛏️ Arrumar a cama",               x: 115, y: 415, coins: 12, xp: 15 },
@@ -202,11 +227,16 @@ let flyingCoins = [];
 let confetti = [];
 let loadedImages = {};
 let audioCtx = null;
+let lastFrameTime = Date.now();
 
 function getAudioCtx() {
-  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-  if (audioCtx.state === "suspended") audioCtx.resume();
-  return audioCtx;
+  try {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) return null;
+    if (!audioCtx) audioCtx = new AudioContextClass();
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    return audioCtx;
+  } catch(e) { return null; }
 }
 
 function toggleSound() {
@@ -215,89 +245,85 @@ function toggleSound() {
   if (soundEnabled) getAudioCtx();
 }
 
-// Som suave de passos ao caminhar
 function playStepSound(isRael) {
   if (!soundEnabled) return;
+  const aCtx = getAudioCtx();
+  if (!aCtx) return;
   try {
-    const ctx = getAudioCtx();
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
+    const osc = aCtx.createOscillator();
+    const gain = aCtx.createGain();
     osc.type = "sine";
     const baseFreq = isRael ? 165 : 135;
-    osc.frequency.setValueAtTime(baseFreq, ctx.currentTime);
-    osc.frequency.exponentialRampToValueAtTime(55, ctx.currentTime + 0.06);
-    gain.gain.setValueAtTime(0.06, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.065);
-    osc.connect(gain); gain.connect(ctx.destination);
-    osc.start(); osc.stop(ctx.currentTime + 0.07);
+    osc.frequency.setValueAtTime(baseFreq, aCtx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(55, aCtx.currentTime + 0.06);
+    gain.gain.setValueAtTime(0.06, aCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, aCtx.currentTime + 0.065);
+    osc.connect(gain); gain.connect(aCtx.destination);
+    osc.start(); osc.stop(aCtx.currentTime + 0.07);
   } catch(e) {}
 }
 
-// Som de moeda estilo videogame
 function playCoinSound(pitch = 987.77) {
   if (!soundEnabled) return;
+  const aCtx = getAudioCtx();
+  if (!aCtx) return;
   try {
-    const ctx = getAudioCtx();
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
+    const osc = aCtx.createOscillator();
+    const gain = aCtx.createGain();
     osc.type = "triangle";
-    osc.frequency.setValueAtTime(pitch, ctx.currentTime);
-    osc.frequency.setValueAtTime(pitch * 1.33, ctx.currentTime + 0.06);
-    gain.gain.setValueAtTime(0.12, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.28);
-    osc.connect(gain); gain.connect(ctx.destination);
-    osc.start(); osc.stop(ctx.currentTime + 0.28);
+    osc.frequency.setValueAtTime(pitch, aCtx.currentTime);
+    osc.frequency.setValueAtTime(pitch * 1.33, aCtx.currentTime + 0.06);
+    gain.gain.setValueAtTime(0.12, aCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, aCtx.currentTime + 0.28);
+    osc.connect(gain); gain.connect(aCtx.destination);
+    osc.start(); osc.stop(aCtx.currentTime + 0.28);
   } catch(e) {}
 }
 
-// Som de aplausos + fanfarra alegre de comemoração
 function playApplauseAndCheer() {
   if (!soundEnabled) return;
+  const aCtx = getAudioCtx();
+  if (!aCtx) return;
   try {
-    const ctx = getAudioCtx();
-    const now = ctx.currentTime;
-
-    // 1. Aplausos (ruído filtrado em rajadas)
-    const bufferSize = ctx.sampleRate * 1.6;
-    const noiseBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const now = aCtx.currentTime;
+    const bufferSize = Math.floor(aCtx.sampleRate * 1.5);
+    const noiseBuffer = aCtx.createBuffer(1, bufferSize, aCtx.sampleRate);
     const output = noiseBuffer.getChannelData(0);
     for (let i = 0; i < bufferSize; i++) {
-      // Envelope pulsante simulando várias palmas batendo
-      const env = 0.5 + 0.5 * Math.sin(i / (ctx.sampleRate * 0.025)) * Math.cos(i / (ctx.sampleRate * 0.017));
+      const env = 0.5 + 0.5 * Math.sin(i / (aCtx.sampleRate * 0.025)) * Math.cos(i / (aCtx.sampleRate * 0.017));
       output[i] = (Math.random() * 2 - 1) * env;
     }
 
-    const whiteNoise = ctx.createBufferSource();
+    const whiteNoise = aCtx.createBufferSource();
     whiteNoise.buffer = noiseBuffer;
 
-    const filter = ctx.createBiquadFilter();
+    const filter = aCtx.createBiquadFilter();
     filter.type = "bandpass";
     filter.frequency.value = 1200;
     filter.Q.value = 0.7;
 
-    const clapGain = ctx.createGain();
+    const clapGain = aCtx.createGain();
     clapGain.gain.setValueAtTime(0.01, now);
     clapGain.gain.linearRampToValueAtTime(0.22, now + 0.12);
     clapGain.gain.setValueAtTime(0.20, now + 1.1);
-    clapGain.gain.exponentialRampToValueAtTime(0.001, now + 1.6);
+    clapGain.gain.exponentialRampToValueAtTime(0.001, now + 1.5);
 
     whiteNoise.connect(filter);
     filter.connect(clapGain);
-    clapGain.connect(ctx.destination);
+    clapGain.connect(aCtx.destination);
     whiteNoise.start(now);
 
-    // 2. Gritos alegres / "Uhuul!" (acordes ascendentes brilhantes)
-    const notes = [523.25, 659.25, 783.99, 1046.50]; // Dó - Mi - Sol - Dó oitava
+    const notes = [523.25, 659.25, 783.99, 1046.50];
     notes.forEach((freq, idx) => {
-      const osc = ctx.createOscillator();
-      const g = ctx.createGain();
+      const osc = aCtx.createOscillator();
+      const g = aCtx.createGain();
       osc.type = "triangle";
       const t0 = now + idx * 0.09;
       osc.frequency.setValueAtTime(freq, t0);
       osc.frequency.exponentialRampToValueAtTime(freq * 1.06, t0 + 0.35);
       g.gain.setValueAtTime(0.11, t0);
       g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.45);
-      osc.connect(g); g.connect(ctx.destination);
+      osc.connect(g); g.connect(aCtx.destination);
       osc.start(t0); osc.stop(t0 + 0.46);
     });
   } catch(e) {}
@@ -316,9 +342,9 @@ function spawnFlyingCoin(heroKey, startX, startY, val) {
 
 function spawnConfetti(x, y) {
   const colors = ["#f59e0b", "#ec4899", "#3b82f6", "#10b981", "#fde047", "#a855f7"];
-  for (let i = 0; i < 28; i++) {
+  for (let i = 0; i < 24; i++) {
     const angle = Math.random() * Math.PI * 2;
-    const speed = 2 + Math.random() * 4.5;
+    const speed = 2 + Math.random() * 4.2;
     confetti.push({
       x, y,
       vx: Math.cos(angle) * speed,
@@ -329,11 +355,9 @@ function spawnConfetti(x, y) {
   }
 }
 
-// Roteamento simples pelo corredor central (y = 275) para atravessar as portas sem atravessar paredes!
 function buildPathTo(startX, startY, destX, destY) {
   const hallY = 275;
   const points = [];
-  // Se estiver longe do corredor verticalmente, vai primeiro até a linha das portas (corredor)
   if (Math.abs(startY - destY) > 70) {
     points.push({ x: startX, y: hallY });
     points.push({ x: destX, y: hallY });
@@ -342,21 +366,46 @@ function buildPathTo(startX, startY, destX, destY) {
   return points;
 }
 
-const canvas = document.getElementById("houseCanvas");
-const ctx = canvas.getContext("2d");
-
-canvas.addEventListener("pointerdown", (e) => {
-  getAudioCtx();
+// Cálculo preciso de coordenadas com object-fit: contain no mobile e desktop
+function getCanvasCoords(clientX, clientY) {
   const rect = canvas.getBoundingClientRect();
-  const clickX = ((e.clientX - rect.left) / rect.width) * canvas.width;
-  const clickY = ((e.clientY - rect.top) / rect.height) * canvas.height;
+  const canvasRatio = canvas.width / canvas.height;
+  const elemRatio = rect.width / rect.height;
+
+  let drawW = rect.width;
+  let drawH = rect.height;
+  let offsetX = 0;
+  let offsetY = 0;
+
+  if (elemRatio > canvasRatio) {
+    drawW = rect.height * canvasRatio;
+    offsetX = (rect.width - drawW) / 2;
+  } else {
+    drawH = rect.width / canvasRatio;
+    offsetY = (rect.height - drawH) / 2;
+  }
+
+  const normX = Math.max(0, Math.min(1, (clientX - rect.left - offsetX) / drawW));
+  const normY = Math.max(0, Math.min(1, (clientY - rect.top - offsetY) / drawH));
+
+  return {
+    x: normX * canvas.width,
+    y: normY * canvas.height
+  };
+}
+
+function handleCanvasTap(clientX, clientY) {
+  getAudioCtx();
+  const pt = getCanvasCoords(clientX, clientY);
+  const clickX = pt.x;
+  const clickY = pt.y;
 
   const h = state[selectedHero];
   const act = activeTasks[selectedHero];
 
   let clickedMission = null;
   for (let m of missions) {
-    if (Math.hypot(clickX - m.x, clickY - m.y) < 42) {
+    if (Math.hypot(clickX - m.x, clickY - m.y) < 48) {
       clickedMission = m;
       break;
     }
@@ -378,9 +427,25 @@ canvas.addEventListener("pointerdown", (e) => {
     const ty = Math.max(65, Math.min(515, clickY));
     act.waypoints = buildPathTo(h.x, h.y, tx, ty);
   }
+}
+
+// Suporte unificado para toque (touchstart/touchend) e mouse/pointer
+let touchHandled = false;
+canvas.addEventListener("touchstart", (e) => {
+  if (e.touches && e.touches.length > 0) {
+    e.preventDefault();
+    touchHandled = true;
+    handleCanvasTap(e.touches[0].clientX, e.touches[0].clientY);
+    setTimeout(() => { touchHandled = false; }, 250);
+  }
+}, { passive: false });
+
+canvas.addEventListener("pointerdown", (e) => {
+  if (touchHandled) return;
+  handleCanvasTap(e.clientX, e.clientY);
 });
 
-function updateHero(heroKey, now) {
+function updateHero(heroKey, now, dtFactor) {
   const h = state[heroKey];
   const act = activeTasks[heroKey];
 
@@ -393,11 +458,11 @@ function updateHero(heroKey, now) {
     if (Math.abs(dx) > 1) act.facing = dx >= 0 ? 1 : -1;
 
     if (dist > 3.5) {
-      h.x += (dx / dist) * 3.8;
-      h.y += (dy / dist) * 3.8;
-      act.walkPhase += 0.24;
+      const step = 3.8 * dtFactor;
+      h.x += (dx / dist) * step;
+      h.y += (dy / dist) * step;
+      act.walkPhase += 0.24 * dtFactor;
 
-      // Som de passos sincronizado com a passada
       if (now - act.lastStepSound > 260) {
         act.lastStepSound = now;
         playStepSound(heroKey === "rael");
@@ -407,7 +472,6 @@ function updateHero(heroKey, now) {
       h.y = nextPt.y;
       act.waypoints.shift();
 
-      // Chegou no destino final
       if (act.waypoints.length === 0) {
         act.walkPhase = 0;
         if (act.queuedMission && !act.workingMission) {
@@ -423,7 +487,6 @@ function updateHero(heroKey, now) {
     act.walkPhase = 0;
   }
 
-  // Executando a ação de 30 segundos
   if (act.workingMission) {
     const m = act.workingMission;
     const elapsed = now - act.startTime;
@@ -462,12 +525,16 @@ function updateHero(heroKey, now) {
 
 function update() {
   const now = Date.now();
-  updateHero("dandara", now);
-  updateHero("rael", now);
+  const rawDt = Math.min(50, Math.max(8, now - lastFrameTime));
+  lastFrameTime = now;
+  const dtFactor = rawDt / 16.67;
+
+  updateHero("dandara", now, dtFactor);
+  updateHero("rael", now, dtFactor);
 
   for (let i = flyingCoins.length - 1; i >= 0; i--) {
     let c = flyingCoins[i];
-    c.t += 0.032;
+    c.t += 0.032 * dtFactor;
     if (c.t >= 1) {
       state[c.heroKey].coins += c.val;
       saveState();
@@ -481,17 +548,14 @@ function update() {
 
   for (let i = confetti.length - 1; i >= 0; i--) {
     let p = confetti[i];
-    p.x += p.vx;
-    p.y += p.vy;
-    p.vy += 0.18;
-    p.life -= 0.018;
+    p.x += p.vx * dtFactor;
+    p.y += p.vy * dtFactor;
+    p.vy += 0.18 * dtFactor;
+    p.life -= 0.018 * dtFactor;
     if (p.life <= 0) confetti.splice(i, 1);
   }
 }
 
-// ==========================================
-// DESENHO REALISTA DA PLANTA MOBILIADA
-// ==========================================
 function drawWoodFloor(x, y, w, h, baseColor, lineColor) {
   ctx.fillStyle = baseColor;
   ctx.fillRect(x, y, w, h);
@@ -513,10 +577,8 @@ function drawTileFloor(x, y, w, h, c1, c2, size) {
 }
 
 function drawWallSegment(x, y, w, h) {
-  // Sombra projetada da parede
   ctx.fillStyle = "rgba(15, 23, 42, 0.22)";
   ctx.fillRect(x + 4, y + 4, w, h);
-  // Corpo da parede em alvenaria
   ctx.fillStyle = "#334155";
   ctx.fillRect(x, y, w, h);
   ctx.strokeStyle = "#1e293b";
@@ -525,11 +587,9 @@ function drawWallSegment(x, y, w, h) {
 }
 
 function drawDoor(x, y, width, isVertical, swingDir = 1) {
-  // Soleira
   ctx.fillStyle = "#d97706";
   if (isVertical) {
     ctx.fillRect(x, y, 10, width);
-    // Folha da porta aberta + arco de abertura
     ctx.strokeStyle = "rgba(180, 83, 9, 0.45)";
     ctx.lineWidth = 1.5;
     ctx.setLineDash([4, 3]);
@@ -554,149 +614,111 @@ function drawDoor(x, y, width, isVertical, swingDir = 1) {
 }
 
 function drawHouse() {
-  // 1. PISOS DOS CÔMODOS
-  // Quarto Dandara (Superior Esquerdo) - Piso laminado claro
   drawWoodFloor(20, 20, 250, 215, "#f3e8d2", "#e2d1b3");
-  // Quarto Rael (Inferior Esquerdo) - Piso laminado amêndoa
   drawWoodFloor(20, 315, 250, 225, "#ead7b7", "#d6be96");
-  // Corredor Central - Porcelanato bege polido
   drawTileFloor(20, 235, 860, 80, "#f1f5f9", "#e2e8f0", 28);
-  // Banheiro (Superior Centro) - Pastilha / Porcelanato azul claro
   drawTileFloor(270, 20, 240, 215, "#e0f2fe", "#bae6fd", 22);
-  // Cozinha (Superior Direito) - Porcelanato cinza moderno
   drawTileFloor(510, 20, 370, 215, "#f8fafc", "#e2e8f0", 30);
-  // Sala de Estar & Estudos (Inferior Centro) - Madeira quente
   drawWoodFloor(270, 315, 370, 225, "#e7d3b5", "#d1b894");
-  // Hall de Entrada / Garagem Escola (Inferior Direito) - Pedra/Porcelanato
   drawTileFloor(640, 315, 240, 225, "#ede9fe", "#ddd6fe", 26);
 
-  // 2. MOBÍLIA DETALHADA
-  // --- QUARTO DANDARA ---
-  // Tapete redondo rosa
+  // Quarto Dandara
   ctx.fillStyle = "#fbcfe8"; ctx.beginPath(); ctx.arc(165, 165, 48, 0, Math.PI*2); ctx.fill();
   ctx.strokeStyle = "#f472b6"; ctx.lineWidth = 2; ctx.stroke();
-  // Cama Dandara
-  ctx.fillStyle = "#831843"; ctx.beginPath(); ctx.roundRect(35, 42, 95, 130, 8); ctx.fill(); // cabeceira/estrutura
-  ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.roundRect(41, 48, 83, 118, 6); ctx.fill(); // lençol
-  ctx.fillStyle = "#f472b6"; ctx.beginPath(); ctx.roundRect(41, 90, 83, 76, 6); ctx.fill(); // edredom rosa
-  ctx.fillStyle = "#fce7f3"; ctx.beginPath(); ctx.roundRect(52, 54, 60, 24, 6); ctx.fill(); // travesseiro
-  // Guarda-roupa Dandara
+  ctx.fillStyle = "#831843"; ctx.roundRect(35, 42, 95, 130, 8); ctx.fill();
+  ctx.fillStyle = "#fff"; ctx.roundRect(41, 48, 83, 118, 6); ctx.fill();
+  ctx.fillStyle = "#f472b6"; ctx.roundRect(41, 90, 83, 76, 6); ctx.fill();
+  ctx.fillStyle = "#fce7f3"; ctx.roundRect(52, 54, 60, 24, 6); ctx.fill();
   ctx.fillStyle = "#fdf2f8"; ctx.strokeStyle = "#db2777"; ctx.lineWidth = 2;
   ctx.fillRect(155, 32, 100, 36); ctx.strokeRect(155, 32, 100, 36);
 
-  // --- QUARTO RAEL ---
-  // Tapete pista / azul
-  ctx.fillStyle = "#bfdbfe"; ctx.beginPath(); ctx.roundRect(125, 365, 115, 85, 14); ctx.fill();
+  // Quarto Rael
+  ctx.fillStyle = "#bfdbfe"; ctx.roundRect(125, 365, 115, 85, 14); ctx.fill();
   ctx.strokeStyle = "#3b82f6"; ctx.lineWidth = 2; ctx.stroke();
-  // Cama Rael
-  ctx.fillStyle = "#1e3a8a"; ctx.beginPath(); ctx.roundRect(35, 365, 95, 130, 8); ctx.fill();
-  ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.roundRect(41, 371, 83, 118, 6); ctx.fill();
-  ctx.fillStyle = "#3b82f6"; ctx.beginPath(); ctx.roundRect(41, 415, 83, 74, 6); ctx.fill(); // edredom azul
-  ctx.fillStyle = "#dbeafe"; ctx.beginPath(); ctx.roundRect(52, 377, 60, 24, 6); ctx.fill(); // travesseiro
-  // Baú de brinquedos colorido
+  ctx.fillStyle = "#1e3a8a"; ctx.roundRect(35, 365, 95, 130, 8); ctx.fill();
+  ctx.fillStyle = "#fff"; ctx.roundRect(41, 371, 83, 118, 6); ctx.fill();
+  ctx.fillStyle = "#3b82f6"; ctx.roundRect(41, 415, 83, 74, 6); ctx.fill();
+  ctx.fillStyle = "#dbeafe"; ctx.roundRect(52, 377, 60, 24, 6); ctx.fill();
   ctx.fillStyle = "#f59e0b"; ctx.strokeStyle = "#b45309"; ctx.lineWidth = 2;
   ctx.fillRect(155, 485, 95, 38); ctx.strokeRect(155, 485, 95, 38);
 
-  // --- BANHEIRO ---
-  // Box do chuveiro com vidro
+  // Banheiro
   ctx.fillStyle = "rgba(125, 211, 252, 0.45)";
   ctx.fillRect(405, 30, 95, 115);
   ctx.strokeStyle = "#0284c7"; ctx.lineWidth = 3;
   ctx.strokeRect(405, 30, 95, 115);
-  // Ralo e chuveiro
   ctx.fillStyle = "#475569"; ctx.beginPath(); ctx.arc(452, 85, 7, 0, Math.PI*2); ctx.fill();
-  // Bancada com Pia e Espelho
   ctx.fillStyle = "#f8fafc"; ctx.fillRect(285, 32, 95, 42);
   ctx.strokeStyle = "#94a3b8"; ctx.strokeRect(285, 32, 95, 42);
   ctx.fillStyle = "#bae6fd"; ctx.beginPath(); ctx.ellipse(332, 53, 22, 13, 0, 0, Math.PI*2); ctx.fill();
-  // Vaso sanitário
   ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.ellipse(305, 145, 16, 22, 0, 0, Math.PI*2); ctx.fill();
   ctx.strokeStyle = "#94a3b8"; ctx.stroke();
 
-  // --- COZINHA ---
-  // Bancada em L de granito escuro
-  ctx.fillStyle = "#334155";
-  ctx.fillRect(520, 30, 345, 45);
-  // Pia inox
+  // Cozinha
+  ctx.fillStyle = "#334155"; ctx.fillRect(520, 30, 345, 45);
   ctx.fillStyle = "#cbd5e1"; ctx.fillRect(625, 36, 65, 32);
-  // Fogão 4 bocas
   ctx.fillStyle = "#1e293b"; ctx.fillRect(710, 34, 65, 38);
   ctx.fillStyle = "#ef4444";
   [[725,44],[755,44],[725,62],[755,62]].forEach(([bx,by]) => {
     ctx.beginPath(); ctx.arc(bx, by, 5, 0, Math.PI*2); ctx.fill();
   });
-  // Geladeira inox
   ctx.fillStyle = "#94a3b8"; ctx.fillRect(805, 32, 60, 52);
   ctx.strokeStyle = "#475569"; ctx.strokeRect(805, 32, 60, 52);
-  // Mesa de Jantar com 4 cadeiras
-  ctx.fillStyle = "#92400e"; ctx.beginPath(); ctx.roundRect(625, 125, 145, 72, 10); ctx.fill();
-  ctx.fillStyle = "#b45309"; ctx.beginPath(); ctx.roundRect(631, 131, 133, 60, 8); ctx.fill();
-  // Cadeiras
+  ctx.fillStyle = "#92400e"; ctx.roundRect(625, 125, 145, 72, 10); ctx.fill();
+  ctx.fillStyle = "#b45309"; ctx.roundRect(631, 131, 133, 60, 8); ctx.fill();
   ctx.fillStyle = "#78350f";
   [648, 722].forEach(cx => {
     ctx.fillRect(cx, 113, 26, 10);
     ctx.fillRect(cx, 199, 26, 10);
   });
 
-  // --- SALA DE ESTAR & ESTUDOS ---
-  // Tapete sala
+  // Sala & Estudos
   ctx.fillStyle = "#fef3c7"; ctx.fillRect(420, 345, 195, 135);
   ctx.strokeStyle = "#f59e0b"; ctx.lineWidth = 2; ctx.strokeRect(420, 345, 195, 135);
-  // Sofá confortável
-  ctx.fillStyle = "#475569"; ctx.beginPath(); ctx.roundRect(455, 465, 145, 52, 10); ctx.fill();
-  ctx.fillStyle = "#64748b"; ctx.beginPath(); ctx.roundRect(465, 468, 125, 34, 6); ctx.fill();
-  // Rack e TV na parede
+  ctx.fillStyle = "#475569"; ctx.roundRect(455, 465, 145, 52, 10); ctx.fill();
+  ctx.fillStyle = "#64748b"; ctx.roundRect(465, 468, 125, 34, 6); ctx.fill();
   ctx.fillStyle = "#78350f"; ctx.fillRect(475, 326, 105, 18);
   ctx.fillStyle = "#0f172a"; ctx.fillRect(492, 328, 70, 6);
-  // Mesa de Estudos das crianças (esquerda da sala)
-  ctx.fillStyle = "#d97706"; ctx.beginPath(); ctx.roundRect(290, 415, 110, 65, 8); ctx.fill();
-  // Cadernos coloridos na mesa
+  ctx.fillStyle = "#d97706"; ctx.roundRect(290, 415, 110, 65, 8); ctx.fill();
   ctx.fillStyle = "#ec4899"; ctx.fillRect(305, 430, 22, 28);
   ctx.fillStyle = "#3b82f6"; ctx.fillRect(355, 432, 22, 28);
 
-  // --- HALL / SAÍDA ESCOLA ---
-  // Sapateira e cabideiro de mochilas
-  ctx.fillStyle = "#7c3aed"; ctx.beginPath(); ctx.roundRect(795, 345, 70, 140, 10); ctx.fill();
+  // Hall / Saída Escola
+  ctx.fillStyle = "#7c3aed"; ctx.roundRect(795, 345, 70, 140, 10); ctx.fill();
   ctx.fillStyle = "#ddd6fe"; ctx.font = "bold 11px sans-serif"; ctx.fillText("MOCHILAS", 802, 418);
 
-  // 3. PAREDES EXTERNAS E INTERNAS COM VÃOS DE PORTAS
-  // Paredes externas (topo, base, esquerda, direita)
-  drawWallSegment(12, 12, 876, 12);   // Topo
-  drawWallSegment(12, 536, 876, 12);  // Base
-  drawWallSegment(12, 12, 12, 536);   // Esquerda
-  drawWallSegment(876, 12, 12, 536);  // Direita
+  // Paredes e portas
+  drawWallSegment(12, 12, 876, 12);
+  drawWallSegment(12, 536, 876, 12);
+  drawWallSegment(12, 12, 12, 536);
+  drawWallSegment(876, 12, 12, 536);
 
-  // Paredes verticais divisórias superiores
-  drawWallSegment(265, 20, 10, 215);  // Quarto Dandara | Banheiro
-  drawWallSegment(505, 20, 10, 215);  // Banheiro | Cozinha
+  drawWallSegment(265, 20, 10, 215);
+  drawWallSegment(505, 20, 10, 215);
 
-  // Paredes horizontais superiores (com portas de 65px para o corredor y=235)
-  drawWallSegment(20, 230, 140, 10);  // Parede Dandara esq
-  drawWallSegment(225, 230, 45, 10);  // Parede Dandara dir
-  drawDoor(160, 230, 65, false, 1);   // Porta Quarto Dandara
+  drawWallSegment(20, 230, 140, 10);
+  drawWallSegment(225, 230, 45, 10);
+  drawDoor(160, 230, 65, false, 1);
 
-  drawWallSegment(270, 230, 90, 10);  // Parede Banheiro esq
-  drawWallSegment(425, 230, 85, 10);  // Parede Banheiro dir
-  drawDoor(360, 230, 65, false, 1);   // Porta Banheiro
+  drawWallSegment(270, 230, 90, 10);
+  drawWallSegment(425, 230, 85, 10);
+  drawDoor(360, 230, 65, false, 1);
 
-  drawWallSegment(510, 230, 80, 10);  // Parede Cozinha esq
-  drawWallSegment(670, 230, 210, 10); // Parede Cozinha dir (abertura ampla)
+  drawWallSegment(510, 230, 80, 10);
+  drawWallSegment(670, 230, 210, 10);
 
-  // Paredes horizontais inferiores (com portas para o corredor y=315)
-  drawWallSegment(20, 310, 140, 10);  // Parede Rael esq
-  drawWallSegment(225, 310, 45, 10);  // Parede Rael dir
-  drawDoor(160, 310, 65, false, -1);  // Porta Quarto Rael
+  drawWallSegment(20, 310, 140, 10);
+  drawWallSegment(225, 310, 45, 10);
+  drawDoor(160, 310, 65, false, -1);
 
-  drawWallSegment(270, 310, 110, 10); // Parede Sala esq
-  drawWallSegment(460, 310, 185, 10); // Parede Sala dir (abertura ampla)
+  drawWallSegment(270, 310, 110, 10);
+  drawWallSegment(460, 310, 185, 10);
 
-  // Paredes verticais divisórias inferiores
-  drawWallSegment(265, 315, 10, 225); // Quarto Rael | Sala
-  drawWallSegment(635, 315, 10, 65);  // Sala | Hall cima
-  drawWallSegment(635, 450, 10, 90);  // Sala | Hall baixo
-  drawDoor(635, 380, 70, true, 1);    // Porta Sala -> Hall Escola
+  drawWallSegment(265, 315, 10, 225);
+  drawWallSegment(635, 315, 10, 65);
+  drawWallSegment(635, 450, 10, 90);
+  drawDoor(635, 380, 70, true, 1);
 
-  // 4. PLAQUINHAS DISCRETAS DOS CÔMODOS
   const labels = [
     ["QUARTO DANDARA", 34, 34, "#9d174d"],
     ["QUARTO RAEL", 34, 334, "#1e40af"],
@@ -707,7 +729,7 @@ function drawHouse() {
   ];
   labels.forEach(([txt, lx, ly, col]) => {
     ctx.fillStyle = "rgba(255,255,255,0.82)";
-    ctx.beginPath(); ctx.roundRect(lx, ly, txt.length * 6.8 + 12, 18, 5); ctx.fill();
+    ctx.roundRect(lx, ly, txt.length * 6.8 + 12, 18, 5); ctx.fill();
     ctx.fillStyle = col;
     ctx.font = "bold 10px sans-serif";
     ctx.textAlign = "left";
@@ -715,9 +737,6 @@ function drawHouse() {
   });
 }
 
-// ==========================================
-// AVATAR DE CORPO COMPLETO ARTICULADO
-// ==========================================
 function drawFullBodyHero(heroKey, now) {
   const h = state[heroKey];
   const act = activeTasks[heroKey];
@@ -725,18 +744,16 @@ function drawFullBodyHero(heroKey, now) {
   const isWalking = act.waypoints.length > 0;
   const isWorking = !!act.workingMission;
 
-  const scale = isRael ? 0.88 : 1.0; // Rael (5 anos) um pouco menor que Dandara (8 anos)
+  const scale = isRael ? 0.88 : 1.0;
   const swing = isWalking ? Math.sin(act.walkPhase) * 10 : (isWorking ? Math.sin(now / 110) * 7 : 0);
   const bounce = isWalking ? Math.abs(Math.sin(act.walkPhase)) * 3 : (isWorking ? Math.abs(Math.sin(now / 110)) * 2.5 : 0);
 
   ctx.save();
   ctx.translate(h.x, h.y);
 
-  // Sombra no chão
   ctx.fillStyle = "rgba(15, 23, 42, 0.32)";
   ctx.beginPath(); ctx.ellipse(0, 22 * scale, 16 * scale, 6 * scale, 0, 0, Math.PI * 2); ctx.fill();
 
-  // Anel indicador de quem está selecionado
   if (selectedHero === heroKey) {
     ctx.strokeStyle = "#fde047";
     ctx.lineWidth = 3;
@@ -747,45 +764,36 @@ function drawFullBodyHero(heroKey, now) {
   ctx.scale(scale, scale);
   ctx.translate(0, -bounce);
 
-  // PERNAS E SAPATOS (articulados)
   ctx.lineWidth = 6;
   ctx.lineCap = "round";
-  // Perna esquerda
   ctx.strokeStyle = isRael ? "#1e3a8a" : "#334155";
   ctx.beginPath(); ctx.moveTo(-5, 6); ctx.lineTo(-6 - swing * 0.6, 20); ctx.stroke();
-  ctx.fillStyle = isRael ? "#ef4444" : "#ec4899"; // tênis
+  ctx.fillStyle = isRael ? "#ef4444" : "#ec4899";
   ctx.beginPath(); ctx.ellipse(-6 - swing * 0.6, 21, 5, 3, 0, 0, Math.PI*2); ctx.fill();
 
-  // Perna direita
   ctx.beginPath(); ctx.moveTo(5, 6); ctx.lineTo(6 + swing * 0.6, 20); ctx.stroke();
   ctx.beginPath(); ctx.ellipse(6 + swing * 0.6, 21, 5, 3, 0, 0, Math.PI*2); ctx.fill();
 
-  // BRAÇOS (articulados)
   ctx.strokeStyle = "#fed7aa";
   ctx.lineWidth = 5;
   ctx.beginPath(); ctx.moveTo(-10, -10); ctx.lineTo(-14 + swing * 0.7, 3); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(10, -10); ctx.lineTo(14 - swing * 0.7, 3); ctx.stroke();
 
-  // TRONCO (Camiseta / Vestido de Herói)
   ctx.fillStyle = isRael ? "#2563eb" : "#db2777";
-  ctx.beginPath();
   ctx.roundRect(-11, -13, 22, 21, 6);
   ctx.fill();
   ctx.strokeStyle = "#fff";
   ctx.lineWidth = 1.5;
   ctx.stroke();
 
-  // Estrela de herói no peito
   ctx.fillStyle = "#fde047";
   ctx.font = "10px sans-serif";
   ctx.textAlign = "center";
   ctx.fillText("★", 0, 0);
 
-  // CABEÇA (Com foto real ou rostinho ilustrado)
   const headY = -26;
   const headR = 15;
 
-  // Cabelo de fundo (Dandara tem maria-chiquinha)
   if (!isRael) {
     ctx.fillStyle = "#451a03";
     ctx.beginPath(); ctx.arc(-14, headY - 3, 6, 0, Math.PI*2); ctx.fill();
@@ -806,10 +814,8 @@ function drawFullBodyHero(heroKey, now) {
     ctx.drawImage(loadedImages[heroKey], -(headR - 1.5), headY - (headR - 1.5), (headR - 1.5) * 2, (headR - 1.5) * 2);
     ctx.restore();
   } else {
-    // Cabelo topo
     ctx.fillStyle = "#451a03";
     ctx.beginPath(); ctx.arc(0, headY - 3, headR, Math.PI, 0); ctx.fill();
-    // Olhos e sorriso
     ctx.fillStyle = "#0f172a";
     ctx.beginPath(); ctx.arc(-5, headY - 1, 2, 0, Math.PI*2); ctx.fill();
     ctx.beginPath(); ctx.arc(5, headY - 1, 2, 0, Math.PI*2); ctx.fill();
@@ -817,27 +823,25 @@ function drawFullBodyHero(heroKey, now) {
     ctx.beginPath(); ctx.arc(0, headY + 3, 4.5, 0.1 * Math.PI, 0.9 * Math.PI); ctx.stroke();
   }
 
-  ctx.restore(); // Fim escala do boneco
+  ctx.restore();
 
-  // Etiqueta com nome acima da cabeça
   ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
-  ctx.beginPath(); ctx.roundRect(-28, -56 * scale, 56, 15, 6); ctx.fill();
+  ctx.roundRect(-28, -56 * scale, 56, 15, 6); ctx.fill();
   ctx.fillStyle = "#fff";
   ctx.font = "bold 10px sans-serif";
   ctx.textAlign = "center";
   ctx.fillText(h.name, 0, -45 * scale);
 
-  // Barra de progresso 30s estilo Farm
   if (isWorking) {
     const elapsed = Math.min(ACTION_DURATION, now - act.startTime);
     const pct = elapsed / ACTION_DURATION;
     const secsLeft = Math.ceil((ACTION_DURATION - elapsed) / 1000);
 
     ctx.fillStyle = "rgba(15, 23, 42, 0.95)";
-    ctx.beginPath(); ctx.roundRect(-42, -76 * scale, 84, 18, 9); ctx.fill();
+    ctx.roundRect(-42, -76 * scale, 84, 18, 9); ctx.fill();
 
     ctx.fillStyle = "#10b981";
-    ctx.beginPath(); ctx.roundRect(-40, -74 * scale, 80 * pct, 14, 7); ctx.fill();
+    ctx.roundRect(-40, -74 * scale, 80 * pct, 14, 7); ctx.fill();
 
     ctx.fillStyle = "#fff";
     ctx.font = "bold 10px sans-serif";
@@ -853,7 +857,6 @@ function draw() {
 
   drawHouse();
 
-  // Blocos de missão nos móveis
   const pulse = Math.sin(now / 180) * 2;
   for (let m of missions) {
     const dDone = state.dandara.completed.includes(m.id);
@@ -866,7 +869,6 @@ function draw() {
     ctx.fillStyle = allDone ? "rgba(100,116,139,0.85)" : "#f59e0b";
     ctx.strokeStyle = allDone ? "#334155" : "#78350f";
     ctx.lineWidth = 2.5;
-    ctx.beginPath();
     ctx.roundRect(-18, -18, 36, 36, 9);
     ctx.fill();
     ctx.stroke();
@@ -878,7 +880,7 @@ function draw() {
     ctx.fillText(allDone ? "✓" : "?", 0, 0);
 
     ctx.fillStyle = "rgba(15, 23, 42, 0.88)";
-    ctx.beginPath(); ctx.roundRect(-44, 21, 88, 15, 5); ctx.fill();
+    ctx.roundRect(-44, 21, 88, 15, 5); ctx.fill();
     ctx.fillStyle = "#f8fafc";
     ctx.font = "bold 9.5px sans-serif";
     ctx.fillText(m.short, 0, 29);
@@ -889,11 +891,9 @@ function draw() {
     ctx.restore();
   }
 
-  // Ordena profundidade Y para quem estiver mais abaixo ficar na frente
   const order = state.dandara.y <= state.rael.y ? ["dandara", "rael"] : ["rael", "dandara"];
   order.forEach(k => drawFullBodyHero(k, now));
 
-  // Moedas voando
   for (let c of flyingCoins) {
     ctx.save();
     ctx.fillStyle = "#fbbf24";
@@ -908,7 +908,6 @@ function draw() {
     ctx.restore();
   }
 
-  // Confetes de celebração
   for (let p of confetti) {
     ctx.save();
     ctx.globalAlpha = p.life;
@@ -928,7 +927,7 @@ function selectHero(heroKey) {
   selectedHero = heroKey;
   document.getElementById("card-dandara").className = "hero-card" + (heroKey === "dandara" ? " selected-dandara" : "");
   document.getElementById("card-rael").className = "hero-card" + (heroKey === "rael" ? " selected-rael" : "");
-  document.getElementById("live-status").innerHTML = `🎯 <b>${state[heroKey].name}</b> selecionado(a)! Toque em qualquer tarefa nos cômodos.`;
+  document.getElementById("live-status").innerHTML = `🎯 <b>${state[heroKey].name}</b> selecionado(a)! Toque em uma tarefa na casa.`;
   if (document.getElementById("shop-modal").classList.contains("open")) openShop();
 }
 
@@ -1059,4 +1058,9 @@ updateHUD();
 loop();
 </script>
 </body>
-</html>
+</html>"""
+
+with open("index.html", "w", encoding="utf-8") as f:
+    f.write(html_content)
+
+print("index.html ajustado para rodar em celular e PC com sucesso!")
