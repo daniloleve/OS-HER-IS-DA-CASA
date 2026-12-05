@@ -6,12 +6,12 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>Vila dos Herois 3D - Rua The Sims</title>
+<title>Vila dos Herois 3D HD - Ultra Definicao</title>
 <style>
   * { box-sizing: border-box; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
   html, body {
-    margin: 0; padding: 0; background: #090d16; color: #f8fafc;
-    font-family: Arial, Helvetica, sans-serif;
+    margin: 0; padding: 0; background: #070b14; color: #f8fafc;
+    font-family: 'Segoe UI', Roboto, Arial, Helvetica, sans-serif;
     width: 100%; height: 100dvh; overflow: hidden;
     position: fixed; inset: 0;
   }
@@ -24,43 +24,47 @@
     padding-bottom: env(safe-area-inset-bottom, 0px);
   }
   .hud {
-    background: #1e293b; padding: 4px 10px; display: flex;
+    background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+    padding: 4px 10px; display: flex;
     align-items: center; justify-content: space-between;
     border-bottom: 2px solid #334155; gap: 6px; flex-wrap: nowrap; flex-shrink: 0;
     z-index: 10; min-height: 44px;
+    box-shadow: 0 3px 12px rgba(0,0,0,0.45);
   }
   .heroes-hud { display: flex; gap: 6px; flex-wrap: nowrap; align-items: center; overflow-x: auto; }
   .hero-card {
-    background: #0f172a; border: 2px solid #334155; border-radius: 10px;
+    background: rgba(15, 23, 42, 0.9); border: 2px solid #334155; border-radius: 10px;
     padding: 4px 10px; display: flex; align-items: center; gap: 6px;
-    cursor: pointer; font-size: 15px; font-weight: bold; white-space: nowrap;
+    cursor: pointer; font-size: 14px; font-weight: bold; white-space: nowrap;
+    transition: transform 0.12s ease;
   }
-  .hero-card.selected-dandara { border-color: #ec4899; background: rgba(236,72,153,0.34); }
-  .hero-card.selected-rael { border-color: #3b82f6; background: rgba(59,130,246,0.34); }
+  .hero-card.selected-dandara { border-color: #ec4899; background: linear-gradient(135deg, rgba(236,72,153,0.38), rgba(15,23,42,0.95)); box-shadow: 0 0 10px rgba(236,72,153,0.4); }
+  .hero-card.selected-rael { border-color: #3b82f6; background: linear-gradient(135deg, rgba(59,130,246,0.38), rgba(15,23,42,0.95)); box-shadow: 0 0 10px rgba(59,130,246,0.4); }
   .coin-counter {
-    background: #451a03; border: 1.5px solid #f59e0b; padding: 2px 7px;
-    border-radius: 8px; color: #fde047; font-weight: bold; font-size: 14px;
+    background: linear-gradient(180deg, #78350f, #451a03); border: 1.5px solid #f59e0b; padding: 2px 7px;
+    border-radius: 8px; color: #fde047; font-weight: bold; font-size: 13.5px;
   }
   .badge-xp { color: #6ee7b7; font-weight: bold; font-size: 12px; }
   .hud-actions { display: flex; gap: 5px; align-items: center; flex-wrap: nowrap; overflow-x: auto; }
   .icon-btn {
-    background: #334155; border: none; color: #fff; padding: 6px 9px;
-    border-radius: 9px; cursor: pointer; font-size: 13px; font-weight: bold;
-    white-space: nowrap;
+    background: linear-gradient(180deg, #475569, #334155); border: 1px solid #64748b; color: #fff; padding: 5px 9px;
+    border-radius: 8px; cursor: pointer; font-size: 12.5px; font-weight: bold;
+    white-space: nowrap; box-shadow: 0 2px 4px rgba(0,0,0,0.3);
   }
   .game-wrapper {
     flex: 1; position: relative; display: flex; align-items: center;
-    justify-content: center; background: #0f172a; overflow: hidden;
+    justify-content: center; background: #090d16; overflow: hidden;
     min-height: 0; width: 100%;
   }
   canvas {
     width: 100%; height: 100%; display: block; touch-action: none; cursor: pointer;
   }
   .status-bar {
-    background: #1e293b; padding: 4px 10px; display: flex;
+    background: linear-gradient(180deg, #0f172a 0%, #1e293b 100%);
+    padding: 4px 10px; display: flex;
     justify-content: space-between; align-items: center; border-top: 2px solid #334155;
     font-size: 13px; font-weight: bold; color: #f8fafc; gap: 8px; flex-wrap: nowrap; flex-shrink: 0;
-    z-index: 10; min-height: 30px;
+    z-index: 10; min-height: 28px;
   }
   #live-status { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .rotate-banner {
@@ -117,8 +121,9 @@
       </div>
     </div>
     <div class="hud-actions">
-      <button id="fs-btn" class="icon-btn" style="background:#10b981; color:#000" onclick="enterFullscreenLandscape()">Tela Cheia</button>
-      <button id="cam-btn" class="icon-btn" style="background:#0284c7" onclick="cycleCameraMode()">Cam: Heroi</button>
+      <button id="fs-btn" class="icon-btn" style="background:linear-gradient(180deg,#34d399,#059669); color:#000; border-color:#6ee7b7" onclick="enterFullscreenLandscape()">Tela Cheia</button>
+      <button id="cam-btn" class="icon-btn" style="background:linear-gradient(180deg,#0ea5e9,#0369a1); border-color:#38bdf8" onclick="cycleCameraMode()">Cam: Heroi</button>
+      <button id="zoom-btn" class="icon-btn" onclick="cycleZoom()">Zoom: 1x</button>
       <button id="sound-btn" class="icon-btn" onclick="toggleSound()">Som: ON</button>
       <label class="icon-btn">Foto<input type="file" accept="image/*" style="display:none" onchange="uploadPhoto(event)"></label>
       <button class="icon-btn" onclick="openShop()">Lojinha</button>
@@ -134,8 +139,8 @@
   </div>
 
   <div class="status-bar" id="bottom-bar">
-    <div id="live-status">Vila The Sims 3D: Toque em uma missao na Casa, nos Avos ou no Mercado!</div>
-    <div id="debug-status" style="color:#fde047; white-space:nowrap">Rua 3D • 30s</div>
+    <div id="live-status">Vila HD 3D: Toque em uma missao na Casa, nos Avos ou no Mercado!</div>
+    <div id="debug-status" style="color:#fde047; white-space:nowrap">HD 3D • 30s</div>
   </div>
 </div>
 
@@ -179,13 +184,74 @@ var PIN_CODE = "1203";
 var ACTION_DURATION = 30000;
 var selectedHero = "dandara";
 var soundEnabled = true;
-// 0 = Seguir Heroi (Zoom confortável), 1 = Rua Inteira (Visao Panoramica)
-var cameraMode = 0;
+var cameraMode = 0; // 0 = Segue Heroi, 1 = Bairro Inteiro
+var zoomLevel = 1.0;
 
 var canvas = document.getElementById("street3d");
 var ctx = canvas.getContext("2d");
 
-var cam = { x: -340, y: -150, zoom: 1.08 };
+var cam = { x: -390, y: -180, zoom: 1.25 };
+
+// Texturas procedurais HD geradas em memoria (Offscreen Canvas) para nitidez maxima
+var texPatterns = {};
+
+function createProceduralTextures() {
+  // 1. Gramado texturizado com variacao de folhas
+  var gCan = document.createElement("canvas");
+  gCan.width = 96; gCan.height = 96;
+  var gCtx = gCan.getContext("2d");
+  gCtx.fillStyle = "#166534";
+  gCtx.fillRect(0, 0, 96, 96);
+  for (var i = 0; i < 180; i++) {
+    gCtx.fillStyle = (i % 3 === 0) ? "#22c55e" : ((i % 2 === 0) ? "#15803d" : "#14532d");
+    var gx = (i * 37) % 94;
+    var gy = (i * 53) % 94;
+    gCtx.fillRect(gx, gy, 2, 4);
+  }
+  texPatterns.grass = ctx.createPattern(gCan, "repeat");
+
+  // 2. Asfalto granulada HD
+  var aCan = document.createElement("canvas");
+  aCan.width = 64; aCan.height = 64;
+  var aCtx = aCan.getContext("2d");
+  aCtx.fillStyle = "#1e293b";
+  aCtx.fillRect(0, 0, 64, 64);
+  for (var j = 0; j < 220; j++) {
+    aCtx.fillStyle = (j % 2 === 0) ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.22)";
+    aCtx.fillRect((j * 29) % 63, (j * 43) % 63, 2, 2);
+  }
+  texPatterns.asphalt = ctx.createPattern(aCan, "repeat");
+
+  // 3. Piso de Madeira (Tabuas)
+  var wCan = document.createElement("canvas");
+  wCan.width = 80; wCan.height = 40;
+  var wCtx = wCan.getContext("2d");
+  wCtx.fillStyle = "#d97706";
+  wCtx.fillRect(0, 0, 80, 40);
+  wCtx.fillStyle = "#f59e0b";
+  wCtx.fillRect(0, 1, 80, 18);
+  wCtx.fillStyle = "#b45309";
+  wCtx.fillRect(0, 21, 80, 18);
+  wCtx.fillStyle = "rgba(69,26,3,0.35)";
+  wCtx.fillRect(0, 19, 80, 2);
+  wCtx.fillRect(40, 0, 2, 20);
+  wCtx.fillRect(15, 20, 2, 20);
+  texPatterns.wood = ctx.createPattern(wCan, "repeat");
+
+  // 4. Porcelanato claro quadriculado
+  var tCan = document.createElement("canvas");
+  tCan.width = 48; tCan.height = 48;
+  var tCtx = tCan.getContext("2d");
+  tCtx.fillStyle = "#f8fafc";
+  tCtx.fillRect(0, 0, 48, 48);
+  tCtx.fillStyle = "#e2e8f0";
+  tCtx.fillRect(0, 0, 24, 24);
+  tCtx.fillRect(24, 24, 24, 24);
+  tCtx.strokeStyle = "rgba(148,163,184,0.35)";
+  tCtx.lineWidth = 1;
+  tCtx.strokeRect(0, 0, 48, 48);
+  texPatterns.tile = ctx.createPattern(tCan, "repeat");
+}
 
 function enterFullscreenLandscape() {
   getAudioCtx();
@@ -222,8 +288,6 @@ function updateFullscreenButton() {
   var btn = document.getElementById("fs-btn");
   if (btn) {
     btn.innerText = isFs ? "Sair Tela" : "Tela Cheia";
-    btn.style.background = isFs ? "#475569" : "#10b981";
-    btn.style.color = isFs ? "#fff" : "#000";
   }
   resizeCanvas();
 }
@@ -235,11 +299,14 @@ function resizeCanvas() {
   var wrap = document.getElementById("game-wrap");
   if (!wrap) return;
   var w = wrap.clientWidth || window.innerWidth;
-  var h = wrap.clientHeight || (window.innerHeight - 74);
-  var dpr = Math.min(window.devicePixelRatio || 1, 2);
+  var h = wrap.clientHeight || (window.innerHeight - 72);
+  // Usa devicePixelRatio nativo completo (ate 3x) para maxima nitidez Retina/AMOLED
+  var dpr = Math.min(window.devicePixelRatio || 1, 3);
   canvas.width = Math.floor(w * dpr);
   canvas.height = Math.floor(h * dpr);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
 }
 window.addEventListener("resize", resizeCanvas);
 window.addEventListener("orientationchange", function() {
@@ -252,17 +319,30 @@ function cycleCameraMode() {
   document.getElementById("cam-btn").innerText = cameraMode === 0 ? "Cam: Heroi" : "Cam: Rua";
 }
 
+function cycleZoom() {
+  if (zoomLevel === 1.0) {
+    zoomLevel = 1.32;
+    document.getElementById("zoom-btn").innerText = "Zoom: 1.3x";
+  } else if (zoomLevel === 1.32) {
+    zoomLevel = 0.82;
+    document.getElementById("zoom-btn").innerText = "Zoom: 0.8x";
+  } else {
+    zoomLevel = 1.0;
+    document.getElementById("zoom-btn").innerText = "Zoom: 1x";
+  }
+}
+
 function project3D(wx, wy, wz) {
   var wrap = document.getElementById("game-wrap");
   var vw = (wrap && wrap.clientWidth) ? wrap.clientWidth : window.innerWidth;
-  var vh = (wrap && wrap.clientHeight) ? wrap.clientHeight : (window.innerHeight - 74);
+  var vh = (wrap && wrap.clientHeight) ? wrap.clientHeight : (window.innerHeight - 72);
 
   var rx = (wx - cam.x);
   var ry = (wy - cam.y);
   var baseScale = Math.min(vw / 1380, vh / 620) * cam.zoom;
 
-  var isoX = (rx - ry * 0.22) * baseScale;
-  var isoY = (ry * 0.56 - wz * 0.90) * baseScale;
+  var isoX = (rx - ry * 0.24) * baseScale;
+  var isoY = (ry * 0.57 - wz * 0.92) * baseScale;
 
   return {
     x: vw * 0.5 + isoX,
@@ -274,13 +354,13 @@ function project3D(wx, wy, wz) {
 function screenToWorld(sx, sy) {
   var wrap = document.getElementById("game-wrap");
   var vw = (wrap && wrap.clientWidth) ? wrap.clientWidth : window.innerWidth;
-  var vh = (wrap && wrap.clientHeight) ? wrap.clientHeight : (window.innerHeight - 74);
+  var vh = (wrap && wrap.clientHeight) ? wrap.clientHeight : (window.innerHeight - 72);
   var baseScale = Math.min(vw / 1380, vh / 620) * cam.zoom;
 
   var isoX = (sx - vw * 0.5) / baseScale;
   var isoY = (sy - vh * 0.55) / baseScale;
-  var ry = isoY / 0.56;
-  var rx = isoX + ry * 0.22;
+  var ry = isoY / 0.57;
+  var rx = isoX + ry * 0.24;
 
   return { x: rx + cam.x, y: ry + cam.y };
 }
@@ -309,7 +389,8 @@ function strokeRoundRect(c, x, y, w, h, r) {
   c.stroke();
 }
 
-function drawBox3D(x1, y1, z1, x2, y2, z2, topColor, frontColor, sideColor, strokeCol) {
+// Bloco 3D com sombreamento direcional, chanfro de luz no topo e contorno nitido
+function drawBox3D(x1, y1, z1, x2, y2, z2, topFill, frontFill, sideFill, edgeColor) {
   var p000 = project3D(x1, y1, z1);
   var p100 = project3D(x2, y1, z1);
   var p110 = project3D(x2, y2, z1);
@@ -320,34 +401,52 @@ function drawBox3D(x1, y1, z1, x2, y2, z2, topColor, frontColor, sideColor, stro
   var p111 = project3D(x2, y2, z2);
   var p011 = project3D(x1, y2, z2);
 
-  ctx.fillStyle = sideColor;
+  // Face esquerda (sombra profunda)
+  ctx.fillStyle = sideFill;
   ctx.beginPath();
   ctx.moveTo(p000.x, p000.y); ctx.lineTo(p010.x, p010.y);
   ctx.lineTo(p011.x, p011.y); ctx.lineTo(p001.x, p001.y);
   ctx.closePath(); ctx.fill();
-  if (strokeCol) { ctx.strokeStyle = strokeCol; ctx.lineWidth = 1; ctx.stroke(); }
+  if (edgeColor) { ctx.strokeStyle = edgeColor; ctx.lineWidth = 0.9; ctx.stroke(); }
 
-  ctx.fillStyle = frontColor;
+  // Face frontal (meia-luz)
+  ctx.fillStyle = frontFill;
   ctx.beginPath();
   ctx.moveTo(p010.x, p010.y); ctx.lineTo(p110.x, p110.y);
   ctx.lineTo(p111.x, p111.y); ctx.lineTo(p011.x, p011.y);
   ctx.closePath(); ctx.fill();
-  if (strokeCol) { ctx.strokeStyle = strokeCol; ctx.lineWidth = 1; ctx.stroke(); }
+  if (edgeColor) { ctx.strokeStyle = edgeColor; ctx.lineWidth = 0.9; ctx.stroke(); }
 
-  ctx.fillStyle = topColor;
+  // Face superior (iluminada pelo sol)
+  ctx.fillStyle = topFill;
   ctx.beginPath();
   ctx.moveTo(p001.x, p001.y); ctx.lineTo(p101.x, p101.y);
   ctx.lineTo(p111.x, p111.y); ctx.lineTo(p011.x, p011.y);
   ctx.closePath(); ctx.fill();
-  if (strokeCol) { ctx.strokeStyle = strokeCol; ctx.lineWidth = 1.2; ctx.stroke(); }
+
+  // Filete especular de luz na quina superior
+  ctx.strokeStyle = "rgba(255,255,255,0.28)";
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(p001.x, p001.y); ctx.lineTo(p101.x, p101.y);
+  ctx.moveTo(p001.x, p001.y); ctx.lineTo(p011.x, p011.y);
+  ctx.stroke();
+
+  if (edgeColor) {
+    ctx.strokeStyle = edgeColor;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(p011.x, p011.y); ctx.lineTo(p111.x, p111.y); ctx.lineTo(p101.x, p101.y);
+    ctx.stroke();
+  }
 }
 
-function drawFloorQuad3D(x1, y1, x2, y2, fillCol, borderCol) {
+function drawFloorQuad3D(x1, y1, x2, y2, fillStyle, borderCol) {
   var a = project3D(x1, y1, 0);
   var b = project3D(x2, y1, 0);
   var c = project3D(x2, y2, 0);
   var d = project3D(x1, y2, 0);
-  ctx.fillStyle = fillCol;
+  ctx.fillStyle = fillStyle;
   ctx.beginPath();
   ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y);
   ctx.lineTo(c.x, c.y); ctx.lineTo(d.x, d.y);
@@ -391,39 +490,32 @@ var activeTasks = {
   rael:    { waypoints: [], queuedMission: null, workingMission: null, startTime: 0, lastTick: 0, earnedThisRun: 0, walkPhase: 0, lastStepSound: 0 }
 };
 
-// NPCs Fixos da Rua (Papai Danilo, Mamae Luciana, 4 Avos e Atendente do Mercado)
 var npcs = [
-  { name: "Papai Danilo",  x: -510, y: -230, shirt: "#0284c7", hair: "#1e293b", isElder: false },
-  { name: "Mamae Luciana", x: -245, y: -230, shirt: "#be185d", hair: "#78350f", isElder: false },
-  { name: "Vovo Maria",    x: 45,   y: -250, shirt: "#9333ea", hair: "#e2e8f0", isElder: true },
-  { name: "Vovo Carlin",   x: 205,  y: -250, shirt: "#0d9488", hair: "#cbd5e1", isElder: true },
-  { name: "Vovo Gilberto", x: -495, y: 265,  shirt: "#b45309", hair: "#e2e8f0", isElder: true },
-  { name: "Vovo Isolina",  x: -335, y: 265,  shirt: "#e11d48", hair: "#f1f5f9", isElder: true },
-  { name: "Caixa Mercado", x: 560,  y: -275, shirt: "#16a34a", hair: "#0f172a", isElder: false }
+  { name: "Papai Danilo",  x: -510, y: -225, shirt: "#0284c7", pants: "#1e293b", hair: "#1e293b", isElder: false, beard: true },
+  { name: "Mamae Luciana", x: -245, y: -225, shirt: "#db2777", pants: "#334155", hair: "#78350f", isElder: false, longHair: true },
+  { name: "Vovo Maria",    x: 45,   y: -250, shirt: "#9333ea", pants: "#4c1d95", hair: "#e2e8f0", isElder: true,  longHair: true },
+  { name: "Vovo Carlin",   x: 205,  y: -250, shirt: "#0d9488", pants: "#334155", hair: "#cbd5e1", isElder: true },
+  { name: "Vovo Gilberto", x: -495, y: 265,  shirt: "#b45309", pants: "#292524", hair: "#e2e8f0", isElder: true },
+  { name: "Vovo Isolina",  x: -335, y: 265,  shirt: "#e11d48", pants: "#881337", hair: "#f1f5f9", isElder: true,  longHair: true },
+  { name: "Caixa Mercado", x: 560,  y: -275, shirt: "#16a34a", pants: "#14532d", hair: "#0f172a", isElder: false }
 ];
 
-// Missoes distribuidas pela Casa 1 (Nossa Casa), Casa 2 (Avos), Casa 3 (Avos) e Mercado da Rua
 var missions = [
-  // CASA 1: NOSSA CASA (Superior Esquerda: x -620 a -160, y -360 a -75)
-  { id: "cama",      zone: "Nossa Casa", icon: "CAMA",   short: "Arrumar Cama",     title: "Arrumar a propria cama",           x: -545, y: -290, doorX: -390, doorY: -75, coins: 12, xp: 15 },
-  { id: "dentes",    zone: "Nossa Casa", icon: "DENTES", short: "Escovar Dentes",   title: "Escovar os dentes e lavar rosto",  x: -390, y: -290, doorX: -390, doorY: -75, coins: 6,  xp: 10 },
-  { id: "tarefa",    zone: "Nossa Casa", icon: "LIVRO",  short: "Tarefa / Ler",     title: "Fazer tarefa escolar / Ler 20min", x: -235, y: -290, doorX: -390, doorY: -75, coins: 18, xp: 20 },
-  { id: "paz",       zone: "Nossa Casa", icon: "PAZ",    short: "Paz & Harmonia",   title: "Brincar em paz sem brigar",        x: -310, y: -165, doorX: -390, doorY: -75, coins: 24, xp: 25 },
+  { id: "cama",      zone: "Nossa Casa",  icon: "CAMA",   short: "Arrumar Cama",     title: "Arrumar a propria cama",           x: -545, y: -290, coins: 12, xp: 15 },
+  { id: "dentes",    zone: "Nossa Casa",  icon: "DENTES", short: "Escovar Dentes",   title: "Escovar os dentes e lavar rosto",  x: -390, y: -290, coins: 6,  xp: 10 },
+  { id: "tarefa",    zone: "Nossa Casa",  icon: "LIVRO",  short: "Tarefa / Ler",     title: "Fazer tarefa escolar / Ler 20min", x: -235, y: -290, coins: 18, xp: 20 },
+  { id: "paz",       zone: "Nossa Casa",  icon: "PAZ",    short: "Paz & Harmonia",   title: "Brincar em paz sem brigar",        x: -310, y: -165, coins: 24, xp: 25 },
 
-  // CASA 2: CASA VOVO MARIA & VOVO CARLIN (Superior Centro: x -110 a 330, y -360 a -75)
-  { id: "regar",     zone: "Casa Avos 1", icon: "PLANTA", short: "Regar Plantas",    title: "Regar o jardim da Vovo Maria",     x: -20,  y: -270, doorX: 110,  doorY: -75, coins: 15, xp: 20 },
-  { id: "ferram",    zone: "Casa Avos 1", icon: "CHAVE",  short: "Ajudar Vovo",      title: "Guardar ferramentas do Vovo Carlin", x: 185, y: -270, doorX: 110,  doorY: -75, coins: 15, xp: 20 },
-  { id: "agua_avo1", zone: "Casa Avos 1", icon: "AGUA",   short: "Levar Agua Avos",  title: "Levar agua fresquinha aos avos",   x: 110,  y: -160, doorX: 110,  doorY: -75, coins: 12, xp: 15 },
+  { id: "regar",     zone: "Casa Avos 1", icon: "PLANTA", short: "Regar Plantas",    title: "Regar o jardim da Vovo Maria",     x: -20,  y: -270, coins: 15, xp: 20 },
+  { id: "ferram",    zone: "Casa Avos 1", icon: "CHAVE",  short: "Ajudar Vovo",      title: "Guardar ferramentas do Vovo Carlin", x: 185,  y: -270, coins: 15, xp: 20 },
+  { id: "agua_avo1", zone: "Casa Avos 1", icon: "AGUA",   short: "Levar Agua Avos",  title: "Levar agua fresquinha aos avos",   x: 110,  y: -160, coins: 12, xp: 15 },
 
-  // MERCADO DA VILA (Superior Direita: x 380 a 740, y -360 a -75)
-  { id: "compras",   zone: "Mercado",     icon: "CARRO",  short: "Compras Avos",     title: "Buscar pao e frutas p/ os avos",   x: 560,  y: -200, doorX: 560,  doorY: -75, coins: 24, xp: 30 },
+  { id: "compras",   zone: "Mercado",     icon: "CARRO",  short: "Compras Avos",     title: "Buscar pao e frutas p/ os avos",   x: 560,  y: -200, coins: 24, xp: 30 },
 
-  // CASA 3: CASA VOVO GILBERTO & VOVO ISOLINA (Inferior Esquerda: x -620 a -160, y 95 a 360)
-  { id: "lixo_avo",  zone: "Casa Avos 2", icon: "LIXO",   short: "Recolher Lixo",    title: "Ajudar Vovo Gilberto com o lixo",  x: -520, y: 200,  doorX: -390, doorY: 95,  coins: 15, xp: 20 },
-  { id: "carinho",   zone: "Casa Avos 2", icon: "CORACAO",short: "Ler p/ Vovo",      title: "Ler historia p/ Vovo Isolina",     x: -265, y: 200,  doorX: -390, doorY: 95,  coins: 18, xp: 25 },
+  { id: "lixo_avo",  zone: "Casa Avos 2", icon: "LIXO",   short: "Recolher Lixo",    title: "Ajudar Vovo Gilberto com o lixo",  x: -520, y: 200,  coins: 15, xp: 20 },
+  { id: "carinho",   zone: "Casa Avos 2", icon: "CORACAO",short: "Ler p/ Vovo",      title: "Ler historia p/ Vovo Isolina",     x: -265, y: 200,  coins: 18, xp: 25 },
 
-  // CASA 4: CASA DA AMIZADE & PARQUINHO (Inferior Direita: x -110 a 330, y 95 a 360)
-  { id: "brinquedo", zone: "Casa 4",      icon: "CAIXA",  short: "Guardar Brinqued.",title: "Organizar brinquedos na caixa",    x: 110,  y: 215,  doorX: 110,  doorY: 95,  coins: 14, xp: 15 }
+  { id: "brinquedo", zone: "Casa 4",      icon: "CAIXA",  short: "Guardar Brinqued.",title: "Organizar brinquedos na caixa",    x: 110,  y: 215,  coins: 14, xp: 15 }
 ];
 
 var flyingCoins = [];
@@ -517,8 +609,8 @@ function spawnFlyingCoin(heroKey, wx, wy, wz, val) {
 
 function spawnConfetti(wx, wy, wz) {
   var colors = ["#f59e0b", "#ec4899", "#3b82f6", "#10b981", "#fde047"];
-  for (var i = 0; i < 28; i++) {
-    var angle = (Math.PI * 2 * i) / 28;
+  for (var i = 0; i < 32; i++) {
+    var angle = (Math.PI * 2 * i) / 32;
     var speed = 3 + (i % 4);
     confetti.push({
       wx: wx, wy: wy, wz: wz,
@@ -531,17 +623,16 @@ function spawnConfetti(wx, wy, wz) {
   }
 }
 
-// Roteamento estilo The Sims: sai pela porta da casa atual, anda pela calcada da rua e entra na porta do destino
 function getBuildingDoor(wx, wy) {
   if (wy < -45) {
-    if (wx < -135) return { x: -390, y: -55 }; // Casa 1 (Nossa Casa)
-    if (wx < 355)  return { x: 110,  y: -55 }; // Casa 2 (Avos 1)
-    return { x: 560, y: -55 };                 // Mercado
+    if (wx < -135) return { x: -390, y: -55 };
+    if (wx < 355)  return { x: 110,  y: -55 };
+    return { x: 560, y: -55 };
   }
   if (wy > 65) {
-    if (wx < -135) return { x: -390, y: 75 };  // Casa 3 (Avos 2)
-    if (wx < 355)  return { x: 110,  y: 75 };  // Casa 4
-    return { x: 520, y: 75 };                  // Praca
+    if (wx < -135) return { x: -390, y: 75 };
+    if (wx < 355)  return { x: 110,  y: 75 };
+    return { x: 520, y: 75 };
   }
   return null;
 }
@@ -712,13 +803,13 @@ function update() {
   updateHero("dandara", now, dtFactor);
   updateHero("rael", now, dtFactor);
 
-  // Carro passando devagar na avenida
   carX += 2.1 * dtFactor;
   if (carX > 850) carX = -850;
 
   var targetX = cameraMode === 0 ? state[selectedHero].x : 50;
   var targetY = cameraMode === 0 ? state[selectedHero].y : 0;
-  var targetZoom = cameraMode === 0 ? 1.18 : 0.90;
+  var baseZ = cameraMode === 0 ? 1.24 : 0.92;
+  var targetZoom = baseZ * zoomLevel;
 
   cam.x += (targetX - cam.x) * 0.08 * dtFactor;
   cam.y += (targetY - cam.y) * 0.08 * dtFactor;
@@ -750,46 +841,82 @@ function update() {
   }
 }
 
-function drawHouseWallsCutaway(x1, y1, x2, y2, doorX, isTopSide, wallTop, wallFront, wallSide) {
-  var hBack = 68;
+// Janela 3D detalhada em parede
+function drawWindow3D(x1, y, x2, z1, z2) {
+  drawBox3D(x1, y - 2, z1, x2, y + 11, z2, "#e0f2fe", "#7dd3fc", "#0284c7", "#0f172a");
+  var midX = (x1 + x2) * 0.5;
+  drawBox3D(midX - 1.5, y - 2, z1, midX + 1.5, y + 11, z2, "#f8fafc", "#cbd5e1", "#94a3b8", null);
+}
+
+// Porta 3D com batente e tapete de boas-vindas
+function drawDoorway3D(doorX, doorY, matColor) {
+  drawFloorQuad3D(doorX - 28, doorY - 12, doorX + 28, doorY + 12, matColor, "#1e293b");
+  drawBox3D(doorX - 34, doorY - 5, 0, doorX - 28, doorY + 5, 42, "#78350f", "#451a03", "#292524", null);
+  drawBox3D(doorX + 28, doorY - 5, 0, doorX + 34, doorY + 5, 42, "#78350f", "#451a03", "#292524", null);
+}
+
+function drawHouseWallsCutaway(x1, y1, x2, y2, doorX, isTopSide, wallTop, wallFront, wallSide, trimCol) {
+  var hBack = 74;
   var hFront = 22;
   var doorHalf = 34;
 
   if (isTopSide) {
-    // Parede dos fundos alta (estilo cutaway The Sims)
-    drawBox3D(x1, y1, 0, x2, y1 + 10, hBack, wallTop, wallFront, wallSide, "#475569");
+    // Parede dos fundos + rodape/sanca
+    drawBox3D(x1, y1, 0, x2, y1 + 10, hBack, wallTop, wallFront, wallSide, "#334155");
+    drawBox3D(x1 - 2, y1 - 2, hBack, x2 + 2, y1 + 12, hBack + 6, trimCol, trimCol, "#1e293b", "#0f172a");
+    // Janelas nos fundos
+    drawWindow3D(x1 + 55, y1, x1 + 135, 28, 56);
+    drawWindow3D(x2 - 135, y1, x2 - 55, 28, 56);
     // Paredes laterais
-    drawBox3D(x1, y1, 0, x1 + 10, y2, 42, wallTop, wallFront, wallSide, "#475569");
-    drawBox3D(x2 - 10, y1, 0, x2, y2, 42, wallTop, wallFront, wallSide, "#475569");
+    drawBox3D(x1, y1, 0, x1 + 10, y2, 46, wallTop, wallFront, wallSide, "#334155");
+    drawBox3D(x2 - 10, y1, 0, x2, y2, 46, wallTop, wallFront, wallSide, "#334155");
     // Parede frontal baixa com abertura da porta
-    drawBox3D(x1, y2 - 10, 0, doorX - doorHalf, y2, hFront, wallTop, wallFront, wallSide, "#475569");
-    drawBox3D(doorX + doorHalf, y2 - 10, 0, x2, y2, hFront, wallTop, wallFront, wallSide, "#475569");
+    drawBox3D(x1, y2 - 10, 0, doorX - doorHalf, y2, hFront, wallTop, wallFront, wallSide, "#334155");
+    drawBox3D(doorX + doorHalf, y2 - 10, 0, x2, y2, hFront, wallTop, wallFront, wallSide, "#334155");
+    drawDoorway3D(doorX, y2, trimCol);
   } else {
-    // Casas do lado de baixo da rua (parede do fundo voltada para a rua com porta)
-    drawBox3D(x1, y1, 0, doorX - doorHalf, y1 + 10, 34, wallTop, wallFront, wallSide, "#475569");
-    drawBox3D(doorX + doorHalf, y1, 0, x2, y1 + 10, 34, wallTop, wallFront, wallSide, "#475569");
-    drawBox3D(x1, y1, 0, x1 + 10, y2, 34, wallTop, wallFront, wallSide, "#475569");
-    drawBox3D(x2 - 10, y1, 0, x2, y2, 34, wallTop, wallFront, wallSide, "#475569");
-    drawBox3D(x1, y2 - 10, 0, x2, y2, hFront, wallTop, wallFront, wallSide, "#475569");
+    drawBox3D(x1, y1, 0, doorX - doorHalf, y1 + 10, 36, wallTop, wallFront, wallSide, "#334155");
+    drawBox3D(doorX + doorHalf, y1, 0, x2, y1 + 10, 36, wallTop, wallFront, wallSide, "#334155");
+    drawDoorway3D(doorX, y1, trimCol);
+    drawBox3D(x1, y1, 0, x1 + 10, y2, 36, wallTop, wallFront, wallSide, "#334155");
+    drawBox3D(x2 - 10, y1, 0, x2, y2, 36, wallTop, wallFront, wallSide, "#334155");
+    drawBox3D(x1, y2 - 10, 0, x2, y2, hFront, wallTop, wallFront, wallSide, "#334155");
   }
 }
 
 function drawTree3D(tx, ty) {
-  drawBox3D(tx - 6, ty - 6, 0, tx + 6, ty + 6, 36, "#92400e", "#78350f", "#451a03", null);
-  drawBox3D(tx - 24, ty - 24, 34, tx + 24, ty + 24, 66, "#22c55e", "#16a34a", "#15803d", "#14532d");
-  drawBox3D(tx - 16, ty - 16, 66, tx + 16, ty + 16, 84, "#4ade80", "#22c55e", "#16a34a", null);
+  // Sombra da copa no chao
+  var sh = project3D(tx + 8, ty + 8, 1);
+  ctx.fillStyle = "rgba(5, 46, 22, 0.45)";
+  ctx.beginPath(); ctx.ellipse(sh.x, sh.y, 32 * sh.scale, 16 * sh.scale, 0, 0, Math.PI * 2); ctx.fill();
+
+  drawBox3D(tx - 6, ty - 6, 0, tx + 6, ty + 6, 38, "#92400e", "#78350f", "#451a03", "#292524");
+  drawBox3D(tx - 26, ty - 26, 36, tx + 26, ty + 26, 68, "#22c55e", "#16a34a", "#15803d", "#14532d");
+  drawBox3D(tx - 17, ty - 17, 68, tx + 17, ty + 17, 88, "#4ade80", "#22c55e", "#16a34a", "#15803d");
+}
+
+function drawStreetLight3D(lx, ly) {
+  drawBox3D(lx - 3, ly - 3, 0, lx + 3, ly + 3, 68, "#64748b", "#475569", "#334155", "#0f172a");
+  drawBox3D(lx - 7, ly - 7, 68, lx + 7, ly + 7, 76, "#fef08a", "#fde047", "#eab308", "#ca8a04");
+  // Halo de luz no chao
+  var lp = project3D(lx, ly, 1);
+  var grad = ctx.createRadialGradient(lp.x, lp.y, 2, lp.x, lp.y, 48 * lp.scale);
+  grad.addColorStop(0, "rgba(254, 240, 138, 0.35)");
+  grad.addColorStop(1, "rgba(254, 240, 138, 0)");
+  ctx.fillStyle = grad;
+  ctx.beginPath(); ctx.arc(lp.x, lp.y, 48 * lp.scale, 0, Math.PI * 2); ctx.fill();
 }
 
 function drawStreetWorld3D() {
-  // Gramado base do bairro
-  drawBox3D(-680, -400, -26, 780, 400, 0, "#15803d", "#166534", "#14532d", "#052e16");
+  // Base 3D do terreno com textura de grama HD
+  drawBox3D(-680, -400, -28, 780, 400, 0, texPatterns.grass || "#15803d", "#166534", "#14532d", "#052e16");
 
-  // Calcadas superior e inferior da rua
-  drawFloorQuad3D(-660, -65, 760, -22, "#cbd5e1", "#94a3b8");
-  drawFloorQuad3D(-660, 42,  760, 85,  "#cbd5e1", "#94a3b8");
+  // Calcadas superior e inferior com meio-fio em relevo 3D
+  drawBox3D(-660, -65, 0, 760, -22, 3, "#e2e8f0", "#cbd5e1", "#94a3b8", "#64748b");
+  drawBox3D(-660, 42,  0, 760, 85,  3, "#e2e8f0", "#cbd5e1", "#94a3b8", "#64748b");
 
-  // Asfalto da Avenida Principal
-  drawFloorQuad3D(-660, -22, 760, 42, "#334155", "#1e293b");
+  // Asfalto HD da Avenida Principal
+  drawFloorQuad3D(-660, -22, 760, 42, texPatterns.asphalt || "#1e293b", "#0f172a");
 
   // Faixas amarelas da rua
   for (var fx = -620; fx <= 700; fx += 95) {
@@ -801,70 +928,85 @@ function drawStreetWorld3D() {
     drawFloorQuad3D(25, pz, 65, pz + 6, "#f8fafc", null);
   }
 
+  // Postes de iluminacao na calcada
+  drawStreetLight3D(-560, -28);
+  drawStreetLight3D(-135, -28);
+  drawStreetLight3D(355, -28);
+  drawStreetLight3D(-135, 48);
+  drawStreetLight3D(355, 48);
+
   // ---------------- CASA 1: NOSSA CASA (Superior Esquerda) ----------------
-  drawFloorQuad3D(-620, -365, -160, -65, "#fef3c7", "#d97706");
-  drawHouseWallsCutaway(-620, -365, -160, -65, -390, true, "#f8fafc", "#cbd5e1", "#94a3b8");
-  // Moveis Casa 1: Camas Dandara & Rael, Mesa de estudos
-  drawBox3D(-600, -345, 0, -525, -245, 22, "#f472b6", "#db2777", "#be185d", "#9d174d");
-  drawBox3D(-515, -345, 0, -445, -245, 22, "#60a5fa", "#2563eb", "#1d4ed8", "#1e40af");
-  drawBox3D(-275, -345, 0, -185, -295, 26, "#d97706", "#b45309", "#92400e", "#78350f");
+  drawFloorQuad3D(-620, -365, -160, -65, texPatterns.wood || "#fef3c7", "#92400e");
+  drawHouseWallsCutaway(-620, -365, -160, -65, -390, true, "#f8fafc", "#cbd5e1", "#94a3b8", "#ec4899");
+  // Camas detalhadas com cabeceira, colcha e travesseiro
+  drawBox3D(-602, -350, 0, -522, -242, 22, "#f472b6", "#db2777", "#be185d", "#831843");
+  drawBox3D(-595, -345, 22, -530, -315, 29, "#fdf2f8", "#fbcfe8", "#f9a8d4", "#ec4899");
+  drawBox3D(-512, -350, 0, -442, -242, 22, "#60a5fa", "#2563eb", "#1d4ed8", "#1e3a8a");
+  drawBox3D(-505, -345, 22, -450, -315, 29, "#eff6ff", "#bfdbfe", "#93c5fd", "#3b82f6");
+  // Mesa de estudos com notebook
+  drawBox3D(-275, -345, 0, -180, -295, 26, "#d97706", "#b45309", "#92400e", "#451a03");
+  drawBox3D(-245, -330, 26, -215, -310, 38, "#38bdf8", "#0284c7", "#0f172a", "#0f172a");
 
   // ---------------- CASA 2: VOVO MARIA & VOVO CARLIN (Superior Centro) ----------------
-  drawFloorQuad3D(-110, -365, 330, -65, "#fae8ff", "#c084fc");
-  drawHouseWallsCutaway(-110, -365, 330, -65, 110, true, "#f3e8ff", "#d8b4fe", "#a855f7");
-  // Jardim interno / canteiro + bancada ferramentas
-  drawBox3D(-90, -335, 0, 20, -285, 16, "#22c55e", "#16a34a", "#15803d", "#14532d");
-  drawBox3D(150, -345, 0, 290, -295, 28, "#ea580c", "#c2410c", "#9a3412", "#7c2d12");
+  drawFloorQuad3D(-110, -365, 330, -65, texPatterns.tile || "#fae8ff", "#7e22ce");
+  drawHouseWallsCutaway(-110, -365, 330, -65, 110, true, "#f3e8ff", "#d8b4fe", "#a855f7", "#9333ea");
+  // Canteiro de flores colorido + bancada de ferramentas
+  drawBox3D(-92, -340, 0, 24, -280, 16, "#22c55e", "#16a34a", "#15803d", "#14532d");
+  drawBox3D(-80, -330, 16, -65, -315, 23, "#f43f5e", "#e11d48", "#be123d", null);
+  drawBox3D(-45, -325, 16, -30, -310, 23, "#facc15", "#eab308", "#ca8a04", null);
+  drawBox3D(-10, -330, 16, 5, -315, 23, "#c084fc", "#a855f7", "#9333ea", null);
+  drawBox3D(150, -345, 0, 295, -295, 28, "#ea580c", "#c2410c", "#9a3412", "#431407");
 
   // ---------------- MERCADO DA VILA (Superior Direita) ----------------
-  drawFloorQuad3D(380, -365, 740, -65, "#dcfce7", "#22c55e");
-  drawHouseWallsCutaway(380, -365, 740, -65, 560, true, "#86efac", "#22c55e", "#15803d");
-  // Prateleiras coloridas e balcao do caixa
-  drawBox3D(410, -340, 0, 490, -305, 42, "#f59e0b", "#d97706", "#b45309", "#78350f");
-  drawBox3D(615, -340, 0, 710, -305, 42, "#ef4444", "#dc2626", "#b91c1c", "#7f1d1d");
-  drawBox3D(515, -265, 0, 605, -235, 28, "#38bdf8", "#0284c7", "#0369a1", "#075985");
+  drawFloorQuad3D(380, -365, 740, -65, texPatterns.tile || "#dcfce7", "#15803d");
+  drawHouseWallsCutaway(380, -365, 740, -65, 560, true, "#86efac", "#22c55e", "#15803d", "#16a34a");
+  // Gondolas 3D com frutas e paes + Balcao Caixa
+  drawBox3D(405, -345, 0, 495, -300, 44, "#f59e0b", "#d97706", "#b45309", "#78350f");
+  drawBox3D(415, -335, 44, 485, -310, 50, "#ef4444", "#dc2626", "#b91c1c", null);
+  drawBox3D(615, -345, 0, 715, -300, 44, "#22c55e", "#16a34a", "#15803d", "#14532d");
+  drawBox3D(515, -265, 0, 605, -235, 28, "#38bdf8", "#0284c7", "#0369a1", "#0c4a6e");
 
   // ---------------- CASA 3: VOVO GILBERTO & VOVO ISOLINA (Inferior Esquerda) ----------------
-  drawFloorQuad3D(-620, 85, -160, 365, "#ffedd5", "#fb923c");
-  drawHouseWallsCutaway(-620, 85, -160, 365, -390, false, "#fed7aa", "#fb923c", "#ea580c");
-  // Sofa e estante de livros dos avos
+  drawFloorQuad3D(-620, 85, -160, 365, texPatterns.wood || "#ffedd5", "#c2410c");
+  drawHouseWallsCutaway(-620, 85, -160, 365, -390, false, "#fed7aa", "#fb923c", "#ea580c", "#ea580c");
   drawBox3D(-340, 295, 0, -200, 345, 24, "#f43f5e", "#e11d48", "#be123d", "#881337");
-  drawBox3D(-595, 275, 0, -535, 345, 36, "#92400e", "#78350f", "#451a03", "#1c1917");
+  drawBox3D(-595, 275, 0, -535, 345, 38, "#92400e", "#78350f", "#451a03", "#1c1917");
 
-  // ---------------- CASA 4: CASA DA AMIZADE & BRINQUEDOS (Inferior Centro) ----------------
-  drawFloorQuad3D(-110, 85, 330, 365, "#e0f2fe", "#38bdf8");
-  drawHouseWallsCutaway(-110, 85, 330, 365, 110, false, "#bae6fd", "#38bdf8", "#0284c7");
-  // Caixa de brinquedos e tapete
+  // ---------------- CASA 4: CASA DOS AMIGOS (Inferior Centro) ----------------
+  drawFloorQuad3D(-110, 85, 330, 365, texPatterns.tile || "#e0f2fe", "#0369a1");
+  drawHouseWallsCutaway(-110, 85, 330, 365, 110, false, "#bae6fd", "#38bdf8", "#0284c7", "#0284c7");
   drawBox3D(50, 285, 0, 170, 340, 24, "#eab308", "#ca8a04", "#a16207", "#713f12");
 
   // ---------------- PRACA DA VILA (Inferior Direita) ----------------
-  drawFloorQuad3D(380, 85, 740, 365, "#bbf7d0", "#4ade80");
-  drawBox3D(490, 195, 0, 630, 245, 18, "#d97706", "#b45309", "#92400e", "#78350f");
+  drawFloorQuad3D(380, 85, 740, 365, "#4ade80", "#16a34a");
+  drawBox3D(490, 195, 0, 630, 245, 18, "#d97706", "#b45309", "#92400e", "#451a03");
   drawTree3D(430, 145);
   drawTree3D(690, 145);
   drawTree3D(690, 310);
 
-  // Carro passando na rua
-  drawBox3D(carX - 42, -8, 4, carX + 42, 26, 22, "#ef4444", "#dc2626", "#b91c1c", "#7f1d1d");
-  drawBox3D(carX - 22, -5, 22, carX + 18, 23, 35, "#fca5a5", "#ef4444", "#b91c1c", "#7f1d1d");
+  // Carro 3D detalhado com farois e rodas
+  drawBox3D(carX - 44, -8, 5, carX + 44, 26, 22, "#ef4444", "#dc2626", "#991b1b", "#450a0a");
+  drawBox3D(carX - 24, -5, 22, carX + 18, 23, 36, "#fca5a5", "#ef4444", "#b91c1c", "#7f1d1d");
+  drawBox3D(carX + 40, -5, 10, carX + 46, 2, 16, "#fef08a", "#fde047", "#eab308", null);
+  drawBox3D(carX + 40, 17, 10, carX + 46, 24, 16, "#fef08a", "#fde047", "#eab308", null);
 
-  // Placas 3D dos Predios da Rua
+  // Placas 3D dos Predios
   var signs = [
-    ["1. NOSSA CASA", -390, -372, 74, "#ec4899"],
-    ["2. CASA VOVO MARIA & CARLIN", 110, -372, 74, "#a855f7"],
-    ["MERCADO DA VILA", 560, -372, 74, "#16a34a"],
-    ["3. CASA VOVO GILBERTO & ISOLINA", -390, 372, 28, "#ea580c"],
-    ["4. CASA DOS AMIGOS", 110, 372, 28, "#0284c7"],
-    ["PRACA DO BAIRRO", 560, 372, 18, "#15803d"]
+    ["1. NOSSA CASA", -390, -374, 82, "#ec4899"],
+    ["2. CASA VOVO MARIA & CARLIN", 110, -374, 82, "#a855f7"],
+    ["MERCADO DA VILA", 560, -374, 82, "#16a34a"],
+    ["3. CASA VOVO GILBERTO & ISOLINA", -390, 374, 30, "#ea580c"],
+    ["4. CASA DOS AMIGOS", 110, 374, 30, "#0284c7"],
+    ["PRACA DO BAIRRO", 560, 374, 20, "#15803d"]
   ];
   for (var s = 0; s < signs.length; s++) {
     var pt = project3D(signs[s][1], signs[s][2], signs[s][3]);
     ctx.save();
     ctx.translate(pt.x, pt.y);
     ctx.scale(pt.scale, pt.scale);
-    ctx.font = "bold 15px Arial";
+    ctx.font = "bold 14.5px 'Segoe UI', Arial";
     var tw = ctx.measureText(signs[s][0]).width + 24;
-    ctx.fillStyle = "rgba(15, 23, 42, 0.94)";
+    ctx.fillStyle = "rgba(15, 23, 42, 0.95)";
     fillRoundRect(ctx, -tw * 0.5, -14, tw, 28, 8);
     ctx.strokeStyle = signs[s][4];
     ctx.lineWidth = 2.5;
@@ -952,7 +1094,7 @@ function drawMission3D(m, now) {
   ctx.translate(cardPt.x, cardPt.y);
   ctx.scale(sc, sc);
 
-  ctx.fillStyle = "rgba(0, 0, 0, 0.45)";
+  ctx.fillStyle = "rgba(0, 0, 0, 0.5)";
   fillRoundRect(ctx, -80, -48, 164, 104, 14);
 
   ctx.fillStyle = allDone ? "rgba(51, 65, 85, 0.96)" : "rgba(15, 23, 42, 0.96)";
@@ -970,13 +1112,13 @@ function drawMission3D(m, now) {
   ctx.restore();
 
   ctx.fillStyle = "#ffffff";
-  ctx.font = "bold 15px Arial";
+  ctx.font = "bold 15px 'Segoe UI', Arial";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillText(m.short, 0, 15);
 
   ctx.fillStyle = "#fde047";
-  ctx.font = "bold 15px Arial";
+  ctx.font = "bold 15px 'Segoe UI', Arial";
   ctx.fillText("$ " + m.coins, 0, 37);
 
   if (dDone) {
@@ -992,60 +1134,175 @@ function drawMission3D(m, now) {
   ctx.restore();
 }
 
-function drawNpc3D(npc, now) {
-  var bob = Math.sin(now / 450 + npc.x) * 1.5;
-  var pt = project3D(npc.x, npc.y, 0);
-  var sc = pt.scale * 1.85;
+// Personagem articulado HD com luz/sombra facial, olhos expressivos e detalhes de roupa
+function drawDetailedCharacter(opts) {
+  var sc = opts.scale;
+  var bob = opts.bob || 0;
+  var swing = opts.swing || 0;
 
   ctx.save();
-  ctx.translate(pt.x, pt.y);
+  ctx.translate(opts.x, opts.y);
   ctx.scale(sc, sc);
 
-  ctx.fillStyle = "rgba(0,0,0,0.3)";
-  ctx.beginPath(); ctx.ellipse(0, 3, 20, 9, 0, 0, Math.PI * 2); ctx.fill();
+  // Sombra de contato suave no chao
+  ctx.fillStyle = "rgba(0, 0, 0, 0.36)";
+  ctx.beginPath(); ctx.ellipse(0, 3, 24, 10.5, 0, 0, Math.PI * 2); ctx.fill();
 
-  ctx.fillStyle = npc.shirt;
-  fillRoundRect(ctx, -13, -36 + bob, 26, 26, 7);
-
-  ctx.beginPath(); ctx.arc(0, -52 + bob, 17, 0, Math.PI * 2);
-  ctx.fillStyle = "#fed7aa"; ctx.fill();
-
-  ctx.fillStyle = npc.hair;
-  ctx.beginPath(); ctx.arc(0, -55 + bob, 17.5, Math.PI, 0); ctx.fill();
-
-  if (npc.isElder) {
-    ctx.strokeStyle = "#334155"; ctx.lineWidth = 1.6;
-    ctx.strokeRect(-9, -55 + bob, 7, 5);
-    ctx.strokeRect(2, -55 + bob, 7, 5);
+  if (opts.selected) {
+    ctx.strokeStyle = "#fde047";
+    ctx.lineWidth = 3.2;
+    ctx.beginPath(); ctx.ellipse(0, 3, 30, 13.5, 0, 0, Math.PI * 2); ctx.stroke();
+    drawPlumbob3D(opts.now);
   }
 
-  ctx.fillStyle = "rgba(15,23,42,0.88)";
-  fillRoundRect(ctx, -46, -86 + bob, 92, 17, 5);
-  ctx.fillStyle = "#e2e8f0";
-  ctx.font = "bold 10px Arial";
+  // Bracos articulados
+  ctx.lineWidth = 6.2; ctx.lineCap = "round"; ctx.strokeStyle = "#fed7aa";
+  ctx.beginPath(); ctx.moveTo(-12, -32 + bob); ctx.lineTo(-18.5, -16 + bob + swing * 0.5); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(12, -32 + bob); ctx.lineTo(18.5, -16 + bob - swing * 0.5); ctx.stroke();
+
+  // Pernas articuladas
+  ctx.lineWidth = 8.2; ctx.strokeStyle = opts.pants;
+  ctx.beginPath(); ctx.moveTo(-6, -14 + bob); ctx.lineTo(-7 - swing * 0.6, 2); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(6, -14 + bob); ctx.lineTo(7 + swing * 0.6, 2); ctx.stroke();
+
+  // Tenis / Sapatos com solado branco
+  ctx.fillStyle = "#0f172a";
+  fillRoundRect(ctx, -12.5 - swing * 0.6, -2, 10.5, 6, 2.5);
+  fillRoundRect(ctx, 2 + swing * 0.6, -2, 10.5, 6, 2.5);
+  ctx.fillStyle = "#f8fafc";
+  ctx.fillRect(-12 - swing * 0.6, 2.5, 9.5, 1.5);
+  ctx.fillRect(2.5 + swing * 0.6, 2.5, 9.5, 1.5);
+
+  // Tronco com volume e gola
+  ctx.fillStyle = opts.shirtDark || opts.shirt;
+  fillRoundRect(ctx, -14.5, -37 + bob, 29, 25, 8);
+  ctx.fillStyle = opts.shirt;
+  fillRoundRect(ctx, -12.5, -37 + bob, 23, 23, 7);
+  ctx.fillStyle = "rgba(255,255,255,0.22)";
+  fillRoundRect(ctx, -10, -35 + bob, 8, 16, 4);
+
+  // Cabeca 3D com gradiente de pele
+  var headGrad = ctx.createRadialGradient(-5, -60 + bob, 3, 0, -54 + bob, 22);
+  headGrad.addColorStop(0, "#ffedd5");
+  headGrad.addColorStop(0.7, "#fed7aa");
+  headGrad.addColorStop(1, "#fdba74");
+  ctx.beginPath(); ctx.arc(0, -54 + bob, 20.5, 0, Math.PI * 2);
+  ctx.fillStyle = headGrad; ctx.fill();
+  ctx.lineWidth = 2.8; ctx.strokeStyle = opts.ringColor || "#475569"; ctx.stroke();
+
+  if (opts.photoImg) {
+    ctx.save();
+    ctx.beginPath(); ctx.arc(0, -54 + bob, 18.8, 0, Math.PI * 2); ctx.clip();
+    ctx.drawImage(opts.photoImg, -18.8, -72.8 + bob, 37.6, 37.6);
+    ctx.restore();
+  } else {
+    // Cabelo
+    ctx.fillStyle = opts.hair;
+    if (opts.longHair) {
+      fillRoundRect(ctx, -21.5, -60 + bob, 7.5, 25, 4);
+      fillRoundRect(ctx, 14, -60 + bob, 7.5, 25, 4);
+    }
+    ctx.beginPath(); ctx.arc(0, -57.5 + bob, 20, Math.PI, 0); ctx.fill();
+
+    // Olhos HD com pupila e brilho branco
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath(); ctx.arc(-6.5, -54 + bob, 3.6, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(6.5, -54 + bob, 3.6, 0, Math.PI * 2); ctx.fill();
+
+    ctx.fillStyle = "#0f172a";
+    ctx.beginPath(); ctx.arc(-6.5, -54 + bob, 2.2, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(6.5, -54 + bob, 2.2, 0, Math.PI * 2); ctx.fill();
+
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath(); ctx.arc(-7.3, -54.8 + bob, 0.9, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(5.7, -54.8 + bob, 0.9, 0, Math.PI * 2); ctx.fill();
+
+    // Bochechas rosadas suaves
+    ctx.fillStyle = "rgba(244, 63, 94, 0.25)";
+    ctx.beginPath(); ctx.ellipse(-10.5, -50 + bob, 3, 1.8, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(10.5, -50 + bob, 3, 1.8, 0, 0, Math.PI * 2); ctx.fill();
+
+    // Oculos para os avos
+    if (opts.isElder) {
+      ctx.strokeStyle = "#1e293b"; ctx.lineWidth = 1.6;
+      ctx.strokeRect(-11, -57.5 + bob, 9, 6.5);
+      ctx.strokeRect(2, -57.5 + bob, 9, 6.5);
+      ctx.beginPath(); ctx.moveTo(-2, -54.5 + bob); ctx.lineTo(2, -54.5 + bob); ctx.stroke();
+    }
+
+    // Barba opcional (Papai Danilo)
+    if (opts.beard) {
+      ctx.strokeStyle = "rgba(30,41,59,0.55)";
+      ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.arc(0, -51 + bob, 11, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+    }
+
+    // Sorriso
+    ctx.beginPath(); ctx.arc(0, -48.5 + bob, 5.5, 0.12 * Math.PI, 0.88 * Math.PI);
+    ctx.lineWidth = 2.1; ctx.strokeStyle = "#7c2d12"; ctx.stroke();
+  }
+
+  // Cracha de identificacao
+  ctx.font = "bold 11px 'Segoe UI', Arial";
+  var nw = Math.max(72, ctx.measureText(opts.name).width + 18);
+  ctx.fillStyle = "rgba(15,23,42,0.94)";
+  fillRoundRect(ctx, -nw * 0.5, -93 + bob, nw, 19, 6);
+  ctx.strokeStyle = opts.ringColor || "#64748b"; ctx.lineWidth = 1.6;
+  strokeRoundRect(ctx, -nw * 0.5, -93 + bob, nw, 19, 6);
+
+  ctx.fillStyle = "#fff";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText(npc.name, 0, -77.5 + bob);
+  ctx.fillText(opts.name, 0, -83.5 + bob);
+
+  if (opts.workingPct !== null && opts.workingPct !== undefined) {
+    ctx.fillStyle = "rgba(15,23,42,0.96)";
+    fillRoundRect(ctx, -48, -117, 96, 20, 8);
+    ctx.fillStyle = "#10b981";
+    fillRoundRect(ctx, -45, -114, 90 * opts.workingPct, 14, 6);
+    ctx.fillStyle = "#fff";
+    ctx.font = "bold 11.5px 'Segoe UI', Arial";
+    ctx.fillText(opts.secsLeft + "s", 0, -107);
+  }
 
   ctx.restore();
 }
 
-function drawPlumbob3D(sc, color, now) {
-  var floatY = -132 + Math.sin(now / 220) * 5;
+function drawPlumbob3D(now) {
+  var floatY = -134 + Math.sin(now / 220) * 5;
   ctx.save();
   ctx.translate(0, floatY);
-  ctx.fillStyle = color;
+  ctx.fillStyle = "#22c55e";
   ctx.beginPath();
-  ctx.moveTo(0, -14);
-  ctx.lineTo(10, 0);
-  ctx.lineTo(0, 14);
-  ctx.lineTo(-10, 0);
-  ctx.closePath();
-  ctx.fill();
+  ctx.moveTo(0, -15); ctx.lineTo(10, 0); ctx.lineTo(0, 15); ctx.lineTo(-10, 0);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = "#86efac";
+  ctx.beginPath();
+  ctx.moveTo(0, -15); ctx.lineTo(0, 15); ctx.lineTo(-10, 0);
+  ctx.closePath(); ctx.fill();
   ctx.strokeStyle = "#ffffff";
-  ctx.lineWidth = 1.8;
+  ctx.lineWidth = 1.6;
   ctx.stroke();
   ctx.restore();
+}
+
+function drawNpc3D(npc, now) {
+  var bob = Math.sin(now / 450 + npc.x) * 1.4;
+  var pt = project3D(npc.x, npc.y, 0);
+  drawDetailedCharacter({
+    x: pt.x, y: pt.y, scale: pt.scale * 1.92,
+    bob: bob, swing: 0,
+    name: npc.name,
+    shirt: npc.shirt,
+    pants: npc.pants || "#334155",
+    hair: npc.hair,
+    isElder: npc.isElder,
+    longHair: npc.longHair,
+    beard: npc.beard,
+    ringColor: npc.isElder ? "#c084fc" : "#38bdf8",
+    selected: false,
+    now: now
+  });
 }
 
 function drawHero3D(heroKey, now) {
@@ -1054,104 +1311,46 @@ function drawHero3D(heroKey, now) {
   var isRael = heroKey === "rael";
   var isWalking = act.waypoints.length > 0;
   var isWorking = !!act.workingMission;
-  var bodyScale = isRael ? 1.85 : 2.02;
+  var bodyScale = isRael ? 1.88 : 2.05;
   var swing = isWalking ? Math.sin(act.walkPhase) * 12 : (isWorking ? Math.sin(now / 110) * 9 : 0);
   var bounceZ = isWalking ? Math.abs(Math.sin(act.walkPhase)) * 6 : 0;
 
   var basePt = project3D(h.x, h.y, bounceZ);
-  var sc = basePt.scale * bodyScale;
-
-  ctx.save();
-  ctx.translate(basePt.x, basePt.y);
-  ctx.scale(sc, sc);
-
-  ctx.fillStyle = "rgba(0, 0, 0, 0.34)";
-  ctx.beginPath(); ctx.ellipse(0, 3, 23, 10, 0, 0, Math.PI * 2); ctx.fill();
-
-  if (selectedHero === heroKey) {
-    ctx.strokeStyle = "#fde047";
-    ctx.lineWidth = 3.2;
-    ctx.beginPath(); ctx.ellipse(0, 3, 29, 13, 0, 0, Math.PI * 2); ctx.stroke();
-    drawPlumbob3D(sc, "#22c55e", now);
-  }
-
-  ctx.lineWidth = 6; ctx.lineCap = "round"; ctx.strokeStyle = "#fed7aa";
-  ctx.beginPath(); ctx.moveTo(-12, -32); ctx.lineTo(-18, -17 + swing * 0.5); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(12, -32); ctx.lineTo(18, -17 - swing * 0.5); ctx.stroke();
-
-  ctx.lineWidth = 8; ctx.strokeStyle = isRael ? "#1e3a8a" : "#334155";
-  ctx.beginPath(); ctx.moveTo(-6, -14); ctx.lineTo(-7 - swing * 0.6, 2); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(6, -14); ctx.lineTo(7 + swing * 0.6, 2); ctx.stroke();
-
-  ctx.fillStyle = "#0f172a";
-  fillRoundRect(ctx, -12 - swing * 0.6, -1, 10, 5.5, 2.5);
-  fillRoundRect(ctx, 2 + swing * 0.6, -1, 10, 5.5, 2.5);
-
-  ctx.fillStyle = isRael ? "#1d4ed8" : "#be185d";
-  fillRoundRect(ctx, -14, -36, 28, 24, 8);
-  ctx.fillStyle = isRael ? "#3b82f6" : "#ec4899";
-  fillRoundRect(ctx, -12, -36, 22, 22, 7);
-
-  ctx.beginPath(); ctx.arc(0, -54, 20, 0, Math.PI * 2);
-  ctx.fillStyle = "#fed7aa"; ctx.fill();
-  ctx.lineWidth = 3; ctx.strokeStyle = h.color; ctx.stroke();
-
-  if (h.photo && loadedImages[heroKey]) {
-    ctx.save();
-    ctx.beginPath(); ctx.arc(0, -54, 18.5, 0, Math.PI * 2); ctx.clip();
-    ctx.drawImage(loadedImages[heroKey], -18.5, -72.5, 37, 37);
-    ctx.restore();
-  } else {
-    ctx.fillStyle = isRael ? "#451a03" : "#78350f";
-    if (!isRael) {
-      fillRoundRect(ctx, -21, -60, 7, 24, 4);
-      fillRoundRect(ctx, 14, -60, 7, 24, 4);
-    }
-    ctx.beginPath(); ctx.arc(0, -57, 19.5, Math.PI, 0); ctx.fill();
-
-    ctx.fillStyle = "#0f172a";
-    ctx.beginPath(); ctx.arc(-6, -54, 2.5, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.arc(6, -54, 2.5, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.arc(0, -49, 5.5, 0.1 * Math.PI, 0.9 * Math.PI);
-    ctx.lineWidth = 2.2; ctx.strokeStyle = "#0f172a"; ctx.stroke();
-  }
-
-  ctx.fillStyle = "rgba(15,23,42,0.95)";
-  fillRoundRect(ctx, -36, -92, 72, 19, 6);
-  ctx.strokeStyle = h.color; ctx.lineWidth = 1.6;
-  strokeRoundRect(ctx, -36, -92, 72, 19, 6);
-
-  ctx.fillStyle = "#fff";
-  ctx.font = "bold 11.5px Arial";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillText(h.name, 0, -82.5);
-
+  var pct = null, secsLeft = 0;
   if (isWorking) {
     var elapsed = Math.min(ACTION_DURATION, now - act.startTime);
-    var pct = elapsed / ACTION_DURATION;
-    var secsLeft = Math.ceil((ACTION_DURATION - elapsed) / 1000);
-    ctx.fillStyle = "rgba(15,23,42,0.96)";
-    fillRoundRect(ctx, -48, -116, 96, 20, 8);
-    ctx.fillStyle = "#10b981";
-    fillRoundRect(ctx, -45, -113, 90 * pct, 14, 6);
-    ctx.fillStyle = "#fff";
-    ctx.font = "bold 11.5px Arial";
-    ctx.fillText(secsLeft + "s", 0, -106);
+    pct = elapsed / ACTION_DURATION;
+    secsLeft = Math.ceil((ACTION_DURATION - elapsed) / 1000);
   }
 
-  ctx.restore();
+  drawDetailedCharacter({
+    x: basePt.x, y: basePt.y, scale: basePt.scale * bodyScale,
+    bob: 0, swing: swing,
+    name: h.name,
+    shirt: isRael ? "#3b82f6" : "#ec4899",
+    shirtDark: isRael ? "#1d4ed8" : "#be185d",
+    pants: isRael ? "#1e3a8a" : "#334155",
+    hair: isRael ? "#451a03" : "#78350f",
+    longHair: !isRael,
+    ringColor: h.color,
+    photoImg: (h.photo && loadedImages[heroKey]) ? loadedImages[heroKey] : null,
+    selected: selectedHero === heroKey,
+    workingPct: pct,
+    secsLeft: secsLeft,
+    now: now
+  });
 }
 
 function draw() {
   var now = Date.now();
   var wrap = document.getElementById("game-wrap");
   var vw = (wrap && wrap.clientWidth) ? wrap.clientWidth : window.innerWidth;
-  var vh = (wrap && wrap.clientHeight) ? wrap.clientHeight : (window.innerHeight - 74);
+  var vh = (wrap && wrap.clientHeight) ? wrap.clientHeight : (window.innerHeight - 72);
 
   var bgGrad = ctx.createLinearGradient(0, 0, 0, vh);
-  bgGrad.addColorStop(0, "#0c4a6e");
-  bgGrad.addColorStop(1, "#0f172a");
+  bgGrad.addColorStop(0, "#0284c7");
+  bgGrad.addColorStop(0.35, "#0c4a6e");
+  bgGrad.addColorStop(1, "#090d16");
   ctx.fillStyle = bgGrad;
   ctx.fillRect(0, 0, vw, vh);
 
@@ -1248,20 +1447,20 @@ function uploadPhoto(e) {
     var rawImg = new Image();
     rawImg.onload = function() {
       try {
-        var maxSide = 220;
+        var maxSide = 256;
         var w = rawImg.width || maxSide;
         var h = rawImg.height || maxSide;
         var ratio = Math.min(1, maxSide / Math.max(w, h));
-        var cw = Math.max(60, Math.round(w * ratio));
-        var ch = Math.max(60, Math.round(h * ratio));
+        var cw = Math.max(64, Math.round(w * ratio));
+        var ch = Math.max(64, Math.round(h * ratio));
 
         var off = document.createElement("canvas");
         off.width = cw; off.height = ch;
         off.getContext("2d").drawImage(rawImg, 0, 0, cw, ch);
-        var compressed = off.toDataURL("image/jpeg", 0.72);
+        var compressed = off.toDataURL("image/jpeg", 0.78);
         applyPhotoDataUrl(heroTarget, compressed);
         saveState();
-        document.getElementById("live-status").innerText = "Foto de " + state[heroTarget].name + " salva!";
+        document.getElementById("live-status").innerText = "Foto HD de " + state[heroTarget].name + " salva!";
       } catch (err) {
         applyPhotoDataUrl(heroTarget, ev.target.result);
         saveState();
@@ -1362,6 +1561,7 @@ function closeModals() {
   for (var i = 0; i < modals.length; i++) modals[i].className = "modal";
 }
 
+createProceduralTextures();
 hydrateSavedPhotos();
 resizeCanvas();
 setTimeout(resizeCanvas, 200);
