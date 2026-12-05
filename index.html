@@ -2,84 +2,107 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Herois da Casa 3D</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Herois da Casa 3D - Tela Cheia Horizontal</title>
 <style>
   * { box-sizing: border-box; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
   html, body {
     margin: 0; padding: 0; background: #090d16; color: #f8fafc;
     font-family: Arial, Helvetica, sans-serif;
-    width: 100%; height: 100%; overflow: hidden;
+    width: 100%; height: 100dvh; overflow: hidden;
+    position: fixed; inset: 0;
   }
   .app-shell {
-    display: flex; flex-direction: column; width: 100%; height: 100%;
+    display: flex; flex-direction: column;
+    width: 100%; height: 100dvh;
+    padding-left: env(safe-area-inset-left, 0px);
+    padding-right: env(safe-area-inset-right, 0px);
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
   }
   .hud {
-    background: #1e293b; padding: 8px 12px; display: flex;
+    background: #1e293b; padding: 4px 10px; display: flex;
     align-items: center; justify-content: space-between;
-    border-bottom: 3px solid #334155; gap: 10px; flex-wrap: wrap; flex-shrink: 0;
-    z-index: 10;
+    border-bottom: 2px solid #334155; gap: 6px; flex-wrap: nowrap; flex-shrink: 0;
+    z-index: 10; min-height: 44px;
   }
-  .heroes-hud { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .heroes-hud { display: flex; gap: 6px; flex-wrap: nowrap; align-items: center; overflow-x: auto; }
   .hero-card {
-    background: #0f172a; border: 3px solid #334155; border-radius: 14px;
-    padding: 8px 16px; display: flex; align-items: center; gap: 10px;
-    cursor: pointer; font-size: 19px; font-weight: bold;
+    background: #0f172a; border: 2px solid #334155; border-radius: 10px;
+    padding: 4px 10px; display: flex; align-items: center; gap: 6px;
+    cursor: pointer; font-size: 16px; font-weight: bold; white-space: nowrap;
   }
-  .hero-card.selected-dandara { border-color: #ec4899; background: rgba(236,72,153,0.3); }
-  .hero-card.selected-rael { border-color: #3b82f6; background: rgba(59,130,246,0.3); }
+  .hero-card.selected-dandara { border-color: #ec4899; background: rgba(236,72,153,0.32); }
+  .hero-card.selected-rael { border-color: #3b82f6; background: rgba(59,130,246,0.32); }
   .coin-counter {
-    background: #451a03; border: 2px solid #f59e0b; padding: 4px 11px;
-    border-radius: 10px; color: #fde047; font-weight: bold; font-size: 18px;
+    background: #451a03; border: 1.5px solid #f59e0b; padding: 2px 8px;
+    border-radius: 8px; color: #fde047; font-weight: bold; font-size: 15px;
   }
-  .badge-xp { color: #6ee7b7; font-weight: bold; font-size: 15px; }
-  .hud-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .badge-xp { color: #6ee7b7; font-weight: bold; font-size: 13px; }
+  .hud-actions { display: flex; gap: 5px; align-items: center; flex-wrap: nowrap; }
   .icon-btn {
-    background: #334155; border: none; color: #fff; padding: 10px 15px;
-    border-radius: 12px; cursor: pointer; font-size: 16px; font-weight: bold;
+    background: #334155; border: none; color: #fff; padding: 6px 10px;
+    border-radius: 9px; cursor: pointer; font-size: 14px; font-weight: bold;
+    white-space: nowrap;
   }
   .game-wrapper {
     flex: 1; position: relative; display: flex; align-items: center;
     justify-content: center; background: #0f172a; overflow: hidden;
-    min-height: 0;
+    min-height: 0; width: 100%;
   }
   canvas {
     width: 100%; height: 100%; display: block; touch-action: none; cursor: pointer;
   }
   .status-bar {
-    background: #1e293b; padding: 8px 14px; display: flex;
-    justify-content: space-between; align-items: center; border-top: 3px solid #334155;
-    font-size: 16px; font-weight: bold; color: #f8fafc; gap: 10px; flex-wrap: wrap; flex-shrink: 0;
-    z-index: 10;
+    background: #1e293b; padding: 4px 10px; display: flex;
+    justify-content: space-between; align-items: center; border-top: 2px solid #334155;
+    font-size: 14px; font-weight: bold; color: #f8fafc; gap: 8px; flex-wrap: nowrap; flex-shrink: 0;
+    z-index: 10; min-height: 30px;
+  }
+  #live-status {
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  /* Banner discreto caso o celular esteja em pe (portrait) */
+  .rotate-banner {
+    display: none; position: fixed; bottom: 38px; left: 50%; transform: translateX(-50%);
+    background: rgba(245, 158, 11, 0.96); color: #000; padding: 8px 14px;
+    border-radius: 12px; font-weight: bold; font-size: 14px; z-index: 40;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.5); align-items: center; gap: 8px;
+  }
+  @media screen and (orientation: portrait) {
+    .rotate-banner { display: flex; }
   }
   .modal {
     display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.88);
-    z-index: 50; align-items: center; justify-content: center; padding: 12px;
+    z-index: 50; align-items: center; justify-content: center; padding: 10px;
   }
   .modal.open { display: flex; }
   .modal-card {
-    background: #1e293b; border: 3px solid #475569; border-radius: 18px;
-    width: 100%; max-width: 500px; max-height: 90%; overflow-y: auto; padding: 18px;
+    background: #1e293b; border: 3px solid #475569; border-radius: 16px;
+    width: 100%; max-width: 480px; max-height: 92dvh; overflow-y: auto; padding: 14px;
   }
-  .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
-  .close-btn { background: #ef4444; border: none; color: #fff; width: 38px; height: 38px; border-radius: 50%; font-weight: bold; font-size: 18px; cursor: pointer; }
+  .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .close-btn { background: #ef4444; border: none; color: #fff; width: 34px; height: 34px; border-radius: 50%; font-weight: bold; font-size: 16px; cursor: pointer; }
   .shop-item, .pending-item {
-    background: #0f172a; padding: 14px; border-radius: 14px; margin-bottom: 12px;
+    background: #0f172a; padding: 10px 12px; border-radius: 12px; margin-bottom: 8px;
     display: flex; justify-content: space-between; align-items: center; border: 2px solid #334155;
-    font-size: 17px;
+    font-size: 15px;
   }
   .buy-btn {
-    background: #10b981; color: #000; border: none; padding: 10px 16px;
-    border-radius: 12px; font-weight: bold; font-size: 16px; cursor: pointer;
+    background: #10b981; color: #000; border: none; padding: 8px 14px;
+    border-radius: 10px; font-weight: bold; font-size: 14px; cursor: pointer;
   }
   .buy-btn:disabled { background: #475569; color: #94a3b8; }
   .do-btn {
-    background: #f59e0b; color: #000; border: none; padding: 13px 16px;
-    border-radius: 12px; font-weight: bold; cursor: pointer; font-size: 17px;
+    background: #f59e0b; color: #000; border: none; padding: 11px 14px;
+    border-radius: 10px; font-weight: bold; cursor: pointer; font-size: 16px;
   }
   input[type="password"] {
-    width: 100%; padding: 12px; border-radius: 12px; border: 2px solid #475569;
-    background: #0f172a; color: #fff; font-size: 22px; text-align: center; margin-bottom: 14px;
+    width: 100%; padding: 10px; border-radius: 10px; border: 2px solid #475569;
+    background: #0f172a; color: #fff; font-size: 20px; text-align: center; margin-bottom: 10px;
   }
 </style>
 </head>
@@ -99,7 +122,8 @@
       </div>
     </div>
     <div class="hud-actions">
-      <button id="cam-btn" class="icon-btn" style="background:#0284c7" onclick="toggleCameraMode()">Camera: Casa</button>
+      <button id="fs-btn" class="icon-btn" style="background:#10b981; color:#000" onclick="enterFullscreenLandscape()">Tela Cheia</button>
+      <button id="cam-btn" class="icon-btn" style="background:#0284c7" onclick="toggleCameraMode()">Cam: Casa</button>
       <button id="sound-btn" class="icon-btn" onclick="toggleSound()">Som: ON</button>
       <label class="icon-btn">Foto<input type="file" accept="image/*" style="display:none" onchange="uploadPhoto(event)"></label>
       <button class="icon-btn" onclick="openShop()">Lojinha</button>
@@ -109,18 +133,21 @@
 
   <div class="game-wrapper" id="game-wrap">
     <canvas id="house3d"></canvas>
+    <div class="rotate-banner" id="rotate-tip" onclick="enterFullscreenLandscape()">
+      <span>Deite o celular na horizontal ou toque aqui para Tela Cheia</span>
+    </div>
   </div>
 
   <div class="status-bar" id="bottom-bar">
-    <div id="live-status">Toque em Dandara ou Rael e clique em uma tarefa 3D na casa!</div>
-    <div id="debug-status" style="color:#fde047">3D • Acao: 30s</div>
+    <div id="live-status">Toque em Dandara ou Rael e clique em uma tarefa 3D!</div>
+    <div id="debug-status" style="color:#fde047; white-space:nowrap">3D • 30s</div>
   </div>
 </div>
 
 <div id="shop-modal" class="modal">
   <div class="modal-card">
     <div class="modal-header">
-      <h2 style="margin:0; font-size:22px">Lojinha (<span id="shop-hero-label">Dandara</span>)</h2>
+      <h2 style="margin:0; font-size:20px">Lojinha (<span id="shop-hero-label">Dandara</span>)</h2>
       <button class="close-btn" onclick="closeModals()">X</button>
     </div>
     <div id="shop-list"></div>
@@ -130,19 +157,19 @@
 <div id="parents-modal" class="modal">
   <div class="modal-card">
     <div class="modal-header">
-      <h2 style="margin:0; font-size:22px">Painel dos Pais</h2>
+      <h2 style="margin:0; font-size:20px">Painel dos Pais</h2>
       <button class="close-btn" onclick="closeModals()">X</button>
     </div>
     <div id="pin-screen">
-      <p style="font-size:17px; color:#cbd5e1">Digite o PIN (1203):</p>
+      <p style="font-size:15px; color:#cbd5e1">Digite o PIN (1203):</p>
       <input type="password" id="pin-input" maxlength="4" placeholder="****">
       <button class="do-btn" style="width:100%" onclick="checkPin()">Entrar</button>
     </div>
     <div id="admin-screen" style="display:none">
-      <h3 style="margin:8px 0; color:#fbbf24">Missoes Concluidas</h3>
+      <h3 style="margin:6px 0; color:#fbbf24; font-size:17px">Missoes Concluidas</h3>
       <div id="pending-list"></div>
-      <hr style="border-color:#334155; margin:14px 0">
-      <button class="icon-btn" style="width:100%; background:#2563eb; padding:14px; font-size:18px" onclick="resetDay()">Iniciar Novo Dia</button>
+      <hr style="border-color:#334155; margin:10px 0">
+      <button class="icon-btn" style="width:100%; background:#2563eb; padding:12px; font-size:16px" onclick="resetDay()">Iniciar Novo Dia</button>
     </div>
   </div>
 </div>
@@ -157,54 +184,94 @@ var PIN_CODE = "1203";
 var ACTION_DURATION = 30000;
 var selectedHero = "dandara";
 var soundEnabled = true;
-var cameraFollow = false; // false = Visao ampla da Casa 3D, true = Camera perto seguindo a crianca
+var cameraFollow = false;
 
 var canvas = document.getElementById("house3d");
 var ctx = canvas.getContext("2d");
 
-// Mundo 3D em coordenadas de planta (X: -620..620, Y: -370..370, Z: altura 0..160)
-var WORLD_W = 1240;
-var WORLD_H = 740;
+var cam = { x: 0, y: 15, zoom: 1.0, rot: 0 };
 
-var cam = { x: 0, y: 20, zoom: 1.0, rot: 0 };
+// Ativa Tela Cheia real e trava orientacao horizontal (Landscape) no celular Android/Chrome
+function enterFullscreenLandscape() {
+  getAudioCtx();
+  var docEl = document.documentElement;
+  var reqFs = docEl.requestFullscreen || docEl.webkitRequestFullscreen || docEl.msRequestFullscreen;
+
+  if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+    if (reqFs) {
+      var p = reqFs.call(docEl);
+      if (p && p.then) {
+        p.then(function() {
+          lockLandscapeOrientation();
+          setTimeout(resizeCanvas, 150);
+        }).catch(function() {
+          lockLandscapeOrientation();
+        });
+      } else {
+        lockLandscapeOrientation();
+        setTimeout(resizeCanvas, 200);
+      }
+    } else {
+      lockLandscapeOrientation();
+    }
+  } else {
+    var exitFs = document.exitFullscreen || document.webkitExitFullscreen;
+    if (exitFs) exitFs.call(document);
+  }
+}
+
+function lockLandscapeOrientation() {
+  try {
+    if (screen.orientation && screen.orientation.lock) {
+      screen.orientation.lock("landscape").catch(function() {});
+    }
+  } catch (e) {}
+}
+
+function updateFullscreenButton() {
+  var isFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
+  var btn = document.getElementById("fs-btn");
+  if (btn) {
+    btn.innerText = isFs ? "Sair Tela" : "Tela Cheia";
+    btn.style.background = isFs ? "#475569" : "#10b981";
+    btn.style.color = isFs ? "#fff" : "#000";
+  }
+  resizeCanvas();
+}
+
+document.addEventListener("fullscreenchange", updateFullscreenButton);
+document.addEventListener("webkitfullscreenchange", updateFullscreenButton);
 
 function resizeCanvas() {
   var wrap = document.getElementById("game-wrap");
   if (!wrap) return;
   var w = wrap.clientWidth || window.innerWidth;
-  var h = wrap.clientHeight || (window.innerHeight - 105);
+  var h = wrap.clientHeight || (window.innerHeight - 74);
   var dpr = Math.min(window.devicePixelRatio || 1, 2);
   canvas.width = Math.floor(w * dpr);
   canvas.height = Math.floor(h * dpr);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
 window.addEventListener("resize", resizeCanvas);
-window.addEventListener("orientationchange", function() { setTimeout(resizeCanvas, 150); });
+window.addEventListener("orientationchange", function() {
+  setTimeout(resizeCanvas, 120);
+  setTimeout(resizeCanvas, 350);
+});
 
-// Projecao 3D Isometrica / Perspectiva com rotacao suave
+// Projecao 3D calibrada para preencher 100% da largura e altura em celular horizontal (widescreen)
 function project3D(wx, wy, wz) {
   var wrap = document.getElementById("game-wrap");
   var vw = (wrap && wrap.clientWidth) ? wrap.clientWidth : window.innerWidth;
-  var vh = (wrap && wrap.clientHeight) ? wrap.clientHeight : (window.innerHeight - 105);
+  var vh = (wrap && wrap.clientHeight) ? wrap.clientHeight : (window.innerHeight - 74);
 
   var rx = (wx - cam.x);
   var ry = (wy - cam.y);
 
-  if (cam.rot !== 0) {
-    var cs = Math.cos(cam.rot);
-    var sn = Math.sin(cam.rot);
-    var tx = rx * cs - ry * sn;
-    var ty = rx * sn + ry * cs;
-    rx = tx;
-    ry = ty;
-  }
+  // Aproveita melhor a tela horizontal (aspecto 16:9 / 20:9 do celular deitado)
+  var baseScale = Math.min(vw / 1380, vh / 580) * cam.zoom;
 
-  // Escala base automatica para caber toda a casa 3D na tela (PC e Android)
-  var baseScale = Math.min(vw / 1420, vh / 640) * cam.zoom;
-
-  // Inclinacao 3D (iso-perspectiva)
-  var isoX = (rx - ry * 0.28) * baseScale;
-  var isoY = (ry * 0.62 - wz * 0.92) * baseScale;
+  var isoX = (rx - ry * 0.24) * baseScale;
+  var isoY = (ry * 0.58 - wz * 0.90) * baseScale;
 
   return {
     x: vw * 0.5 + isoX,
@@ -214,34 +281,24 @@ function project3D(wx, wy, wz) {
   };
 }
 
-// Inversa aproximada da tela (sx, sy) para o chao 3D (wz = 0)
 function screenToWorld(sx, sy) {
   var wrap = document.getElementById("game-wrap");
   var vw = (wrap && wrap.clientWidth) ? wrap.clientWidth : window.innerWidth;
-  var vh = (wrap && wrap.clientHeight) ? wrap.clientHeight : (window.innerHeight - 105);
-  var baseScale = Math.min(vw / 1420, vh / 640) * cam.zoom;
+  var vh = (wrap && wrap.clientHeight) ? wrap.clientHeight : (window.innerHeight - 74);
+  var baseScale = Math.min(vw / 1380, vh / 580) * cam.zoom;
 
   var isoX = (sx - vw * 0.5) / baseScale;
   var isoY = (sy - vh * 0.54) / baseScale;
 
-  var ry = isoY / 0.62;
-  var rx = isoX + ry * 0.28;
-
-  if (cam.rot !== 0) {
-    var cs = Math.cos(-cam.rot);
-    var sn = Math.sin(-cam.rot);
-    var tx = rx * cs - ry * sn;
-    var ty = rx * sn + ry * cs;
-    rx = tx;
-    ry = ty;
-  }
+  var ry = isoY / 0.58;
+  var rx = isoX + ry * 0.24;
 
   return { x: rx + cam.x, y: ry + cam.y };
 }
 
 function toggleCameraMode() {
   cameraFollow = !cameraFollow;
-  document.getElementById("cam-btn").innerText = cameraFollow ? "Camera: Perto" : "Camera: Casa";
+  document.getElementById("cam-btn").innerText = cameraFollow ? "Cam: Perto" : "Cam: Casa";
 }
 
 function fillRoundRect(c, x, y, w, h, r) {
@@ -268,7 +325,6 @@ function strokeRoundRect(c, x, y, w, h, r) {
   c.stroke();
 }
 
-// Desenha uma caixa 3D real com topo, frente e laterais iluminadas
 function drawBox3D(x1, y1, z1, x2, y2, z2, topColor, frontColor, sideColor, strokeCol) {
   var p000 = project3D(x1, y1, z1);
   var p100 = project3D(x2, y1, z1);
@@ -280,7 +336,6 @@ function drawBox3D(x1, y1, z1, x2, y2, z2, topColor, frontColor, sideColor, stro
   var p111 = project3D(x2, y2, z2);
   var p011 = project3D(x1, y2, z2);
 
-  // Face lateral esquerda (x1)
   ctx.fillStyle = sideColor;
   ctx.beginPath();
   ctx.moveTo(p000.x, p000.y);
@@ -291,7 +346,6 @@ function drawBox3D(x1, y1, z1, x2, y2, z2, topColor, frontColor, sideColor, stro
   ctx.fill();
   if (strokeCol) { ctx.strokeStyle = strokeCol; ctx.lineWidth = 1; ctx.stroke(); }
 
-  // Face frontal (y2 - voltada para a camera)
   ctx.fillStyle = frontColor;
   ctx.beginPath();
   ctx.moveTo(p010.x, p010.y);
@@ -302,7 +356,6 @@ function drawBox3D(x1, y1, z1, x2, y2, z2, topColor, frontColor, sideColor, stro
   ctx.fill();
   if (strokeCol) { ctx.strokeStyle = strokeCol; ctx.lineWidth = 1; ctx.stroke(); }
 
-  // Face superior (z2 - topo)
   ctx.fillStyle = topColor;
   ctx.beginPath();
   ctx.moveTo(p001.x, p001.y);
@@ -348,7 +401,7 @@ var defaultState = {
 
 var state = defaultState;
 try {
-  var saved = localStorage.getItem("herois_casa_3d_v1");
+  var saved = localStorage.getItem("herois_casa_3d_v2");
   if (saved) {
     var parsed = JSON.parse(saved);
     if (parsed && parsed.dandara && parsed.rael) state = parsed;
@@ -356,15 +409,14 @@ try {
 } catch (e) {}
 
 function saveState() {
-  try { localStorage.setItem("herois_casa_3d_v1", JSON.stringify(state)); } catch (e) {}
+  try { localStorage.setItem("herois_casa_3d_v2", JSON.stringify(state)); } catch (e) {}
 }
 
 var activeTasks = {
-  dandara: { waypoints: [], queuedMission: null, workingMission: null, startTime: 0, lastTick: 0, earnedThisRun: 0, walkPhase: 0, lastStepSound: 0, facing: 0 },
-  rael:    { waypoints: [], queuedMission: null, workingMission: null, startTime: 0, lastTick: 0, earnedThisRun: 0, walkPhase: 0, lastStepSound: 0, facing: 0 }
+  dandara: { waypoints: [], queuedMission: null, workingMission: null, startTime: 0, lastTick: 0, earnedThisRun: 0, walkPhase: 0, lastStepSound: 0 },
+  rael:    { waypoints: [], queuedMission: null, workingMission: null, startTime: 0, lastTick: 0, earnedThisRun: 0, walkPhase: 0, lastStepSound: 0 }
 };
 
-// Missoes distribuidas nos comodos 3D (x: -620..620, y: -370..370)
 var missions = [
   { id: "cama_d",   icon: "CAMA",   short: "Arrumar Cama",    title: "Arrumar a cama",                x: -415, y: -220, coins: 12, xp: 15 },
   { id: "cama_r",   icon: "CAMA",   short: "Arrumar Cama",    title: "Arrumar a cama",                x: -415, y: 170,  coins: 12, xp: 15 },
@@ -383,7 +435,7 @@ var confetti = [];
 var loadedImages = {};
 var audioCtx = null;
 var lastFrameTime = Date.now();
-var missionScreenBoxes = []; // Guarda posicoes projetadas dos cards 3D para clique exato
+var missionScreenBoxes = [];
 
 function getAudioCtx() {
   try {
@@ -499,19 +551,17 @@ function handleTap(clientX, clientY) {
   var sx = clientX - rect.left;
   var sy = clientY - rect.top;
 
-  // 1. Verifica clique direto nos avatares 3D
   var dHead = project3D(state.dandara.x, state.dandara.y, 48);
   var rHead = project3D(state.rael.x, state.rael.y, 44);
-  if (Math.hypot(sx - dHead.x, sy - dHead.y) < 55 * dHead.scale) {
+  if (Math.hypot(sx - dHead.x, sy - dHead.y) < 58 * dHead.scale) {
     selectHero("dandara");
     return;
   }
-  if (Math.hypot(sx - rHead.x, sy - rHead.y) < 52 * rHead.scale) {
+  if (Math.hypot(sx - rHead.x, sy - rHead.y) < 55 * rHead.scale) {
     selectHero("rael");
     return;
   }
 
-  // 2. Verifica clique nos cards flutuantes 3D das tarefas
   var clickedMission = null;
   for (var i = 0; i < missionScreenBoxes.length; i++) {
     var box = missionScreenBoxes[i];
@@ -535,7 +585,6 @@ function handleTap(clientX, clientY) {
     act.waypoints = buildPathTo(h.x, h.y, clickedMission.x, stopY);
     document.getElementById("live-status").innerText = h.name + " indo para: " + clickedMission.title;
   } else {
-    // 3. Caminha livremente pela casa 3D ate o ponto tocado no chao
     var wPt = screenToWorld(sx, sy);
     act.workingMission = null;
     act.queuedMission = null;
@@ -570,7 +619,6 @@ function updateHero(heroKey, now, dtFactor) {
       var step = 5.4 * dtFactor;
       h.x += (dx / dist) * step;
       h.y += (dy / dist) * step;
-      act.facing = Math.atan2(dy, dx);
       act.walkPhase += 0.24 * dtFactor;
       if (now - act.lastStepSound > 260) {
         act.lastStepSound = now;
@@ -640,7 +688,6 @@ function update() {
   updateHero("dandara", now, dtFactor);
   updateHero("rael", now, dtFactor);
 
-  // Interpolacao suave da camera 3D
   var targetX = cameraFollow ? state[selectedHero].x : 0;
   var targetY = cameraFollow ? state[selectedHero].y : 15;
   var targetZoom = cameraFollow ? 1.48 : 1.0;
@@ -675,56 +722,43 @@ function update() {
 }
 
 function drawHouse3D() {
-  // Base externa / Fundacao 3D da casa (efeito maquete arquitetonica)
   drawBox3D(-635, -385, -28, 635, 385, 0, "#1e293b", "#0f172a", "#090d16", "#334155");
 
-  // Pisos 3D dos 6 comodos + corredor central
-  drawFloorQuad3D(-615, -365, -270, -60, "#f3e8d2", "#cbd5e1"); // Quarto Dandara
-  drawFloorQuad3D(-615, 65,   -270, 365, "#ead7b7", "#cbd5e1"); // Quarto Rael
-  drawFloorQuad3D(-615, -55,  615,  60,  "#f1f5f9", "#cbd5e1"); // Corredor central
-  drawFloorQuad3D(-258, -365, 125,  -60, "#e0f2fe", "#bae6fd"); // Banheiro
-  drawFloorQuad3D(137,  -365, 615,  -60, "#f8fafc", "#e2e8f0"); // Cozinha
-  drawFloorQuad3D(-258, 65,   225,  365, "#e7d3b5", "#d6c09e"); // Sala & Estudos
-  drawFloorQuad3D(237,  65,   615,  365, "#ede9fe", "#ddd6fe"); // Saida Escola
+  drawFloorQuad3D(-615, -365, -270, -60, "#f3e8d2", "#cbd5e1");
+  drawFloorQuad3D(-615, 65,   -270, 365, "#ead7b7", "#cbd5e1");
+  drawFloorQuad3D(-615, -55,  615,  60,  "#f1f5f9", "#cbd5e1");
+  drawFloorQuad3D(-258, -365, 125,  -60, "#e0f2fe", "#bae6fd");
+  drawFloorQuad3D(137,  -365, 615,  -60, "#f8fafc", "#e2e8f0");
+  drawFloorQuad3D(-258, 65,   225,  365, "#e7d3b5", "#d6c09e");
+  drawFloorQuad3D(237,  65,   615,  365, "#ede9fe", "#ddd6fe");
 
-  // Paredes traseiras altas (Z = 0..78) para sensacao 3D real sem tampar os bonecos
-  drawBox3D(-625, -375, 0, 625, -363, 78, "#cbd5e1", "#94a3b8", "#64748b", "#475569"); // Parede Norte
-  drawBox3D(-625, -375, 0, -613, 375, 78, "#cbd5e1", "#94a3b8", "#64748b", "#475569"); // Parede Oeste
-  drawBox3D(613, -375, 0, 625, 375, 52, "#cbd5e1", "#94a3b8", "#64748b", "#475569");   // Parede Leste
+  drawBox3D(-625, -375, 0, 625, -363, 78, "#cbd5e1", "#94a3b8", "#64748b", "#475569");
+  drawBox3D(-625, -375, 0, -613, 375, 78, "#cbd5e1", "#94a3b8", "#64748b", "#475569");
+  drawBox3D(613, -375, 0, 625, 375, 52, "#cbd5e1", "#94a3b8", "#64748b", "#475569");
 
-  // Divisorias internas 3D entre comodos (altura media 42px)
   drawBox3D(-270, -365, 0, -258, -60, 44, "#e2e8f0", "#94a3b8", "#64748b", "#475569");
   drawBox3D(125,  -365, 0, 137,  -60, 44, "#e2e8f0", "#94a3b8", "#64748b", "#475569");
   drawBox3D(-270, 65,   0, -258, 365, 44, "#e2e8f0", "#94a3b8", "#64748b", "#475569");
   drawBox3D(225,  65,   0, 237,  365, 44, "#e2e8f0", "#94a3b8", "#64748b", "#475569");
 
-  // Parede frontal baixa (Z = 0..24) estilo corte arquitetonico
   drawBox3D(-625, 363, 0, 625, 375, 24, "#cbd5e1", "#64748b", "#475569", "#334155");
 
-  // MOVEIS EM 3D VOLUMETRICOS
-  // Cama 3D Dandara
   drawBox3D(-598, -335, 0, -515, -165, 24, "#f472b6", "#db2777", "#be185d", "#9d174d");
   drawBox3D(-588, -325, 24, -525, -285, 34, "#fdf2f8", "#fbcfe8", "#f9a8d4", "#f472b6");
 
-  // Cama 3D Rael
   drawBox3D(-598, 120, 0, -515, 290, 24, "#60a5fa", "#2563eb", "#1d4ed8", "#1e40af");
   drawBox3D(-588, 130, 24, -525, 170, 34, "#eff6ff", "#bfdbfe", "#93c5fd", "#60a5fa");
 
-  // Pia e Banheira 3D no Banheiro
   drawBox3D(-242, -350, 0, -145, -295, 36, "#ffffff", "#cbd5e1", "#94a3b8", "#64748b");
   drawBox3D(10,   -350, 0, 110,  -275, 28, "#38bdf8", "#0284c7", "#0369a1", "#075985");
 
-  // Bancada e Mesa 3D da Cozinha
   drawBox3D(175, -350, 0, 580, -300, 38, "#d97706", "#b45309", "#92400e", "#78350f");
 
-  // Sofa 3D da Sala & Estudos
   drawBox3D(-205, 285, 0, 165, 345, 24, "#64748b", "#475569", "#334155", "#1e293b");
   drawBox3D(-205, 325, 24, 165, 345, 44, "#94a3b8", "#64748b", "#475569", "#334155");
 
-  // Porta 3D Saida Escola
   drawBox3D(535, 115, 0, 605, 285, 65, "#8b5cf6", "#7c3aed", "#6d28d9", "#4c1d95");
 
-  // Placas 3D dos comodos
   var roomLabels = [
     ["QUARTO DANDARA", -450, -342],
     ["QUARTO RAEL",    -450, 88],
@@ -799,7 +833,6 @@ function drawMission3D(m, now) {
   var rDone = state.rael.completed.indexOf(m.id) > -1;
   var allDone = dDone && rDone;
 
-  // Base luminosa no chao 3D (Z = 1)
   var basePt = project3D(m.x, m.y, 1);
   var pulse = 1 + Math.sin(now / 260) * 0.06;
   ctx.save();
@@ -811,18 +844,16 @@ function drawMission3D(m, now) {
   ctx.lineWidth = 3;
   ctx.stroke();
 
-  // Haste holografica vertical ligando o chao ao card 3D
   ctx.strokeStyle = allDone ? "rgba(16, 185, 129, 0.6)" : "rgba(251, 191, 36, 0.7)";
   ctx.lineWidth = 3;
   ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -34); ctx.stroke();
   ctx.restore();
 
-  // Card 3D flutuante (Z = 48 + flutuacao suave)
   var bobZ = 48 + Math.sin(now / 320 + m.x) * 4;
   var cardPt = project3D(m.x, m.y, bobZ);
   var sc = cardPt.scale;
-  var cw = 182 * sc;
-  var ch = 116 * sc;
+  var cw = 186 * sc;
+  var ch = 118 * sc;
 
   missionScreenBoxes.push({
     mission: m,
@@ -836,18 +867,16 @@ function drawMission3D(m, now) {
   ctx.translate(cardPt.x, cardPt.y);
   ctx.scale(sc, sc);
 
-  // Sombra e borda 3D do card
   ctx.fillStyle = "rgba(0, 0, 0, 0.45)";
-  fillRoundRect(ctx, -89, -53, 182, 116, 16);
+  fillRoundRect(ctx, -91, -54, 186, 118, 16);
 
   ctx.fillStyle = allDone ? "rgba(51, 65, 85, 0.96)" : "rgba(15, 23, 42, 0.96)";
-  fillRoundRect(ctx, -91, -58, 182, 116, 16);
+  fillRoundRect(ctx, -93, -59, 186, 118, 16);
 
   ctx.strokeStyle = allDone ? "#94a3b8" : "#f59e0b";
   ctx.lineWidth = 3.8;
-  strokeRoundRect(ctx, -91, -58, 182, 116, 16);
+  strokeRoundRect(ctx, -93, -59, 186, 118, 16);
 
-  // Caixa do icone
   ctx.save();
   ctx.translate(0, -24);
   ctx.fillStyle = allDone ? "#10b981" : "#d97706";
@@ -855,27 +884,24 @@ function drawMission3D(m, now) {
   drawMissionIcon(m.icon, allDone);
   ctx.restore();
 
-  // Nome da tarefa grande e sempre visivel
   ctx.fillStyle = "#ffffff";
   ctx.font = "bold 17px Arial";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillText(m.short, 0, 17);
 
-  // Valor em moedas
   ctx.fillStyle = "#fde047";
   ctx.font = "bold 16px Arial";
   ctx.fillText("$ " + m.coins, 0, 42);
 
-  // Bolinhas de conclusao individual
   if (dDone) {
     ctx.fillStyle = "#ec4899";
-    ctx.beginPath(); ctx.arc(-72, -38, 9, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(-74, -39, 9, 0, Math.PI * 2); ctx.fill();
     ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.stroke();
   }
   if (rDone) {
     ctx.fillStyle = "#3b82f6";
-    ctx.beginPath(); ctx.arc(72, -38, 9, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(74, -39, 9, 0, Math.PI * 2); ctx.fill();
     ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.stroke();
   }
 
@@ -888,7 +914,7 @@ function drawHero3D(heroKey, now) {
   var isRael = heroKey === "rael";
   var isWalking = act.waypoints.length > 0;
   var isWorking = !!act.workingMission;
-  var bodyScale = isRael ? 1.92 : 2.1;
+  var bodyScale = isRael ? 1.98 : 2.15;
   var swing = isWalking ? Math.sin(act.walkPhase) * 12 : (isWorking ? Math.sin(now / 110) * 9 : 0);
   var bounceZ = isWalking ? Math.abs(Math.sin(act.walkPhase)) * 6 : 0;
 
@@ -899,42 +925,35 @@ function drawHero3D(heroKey, now) {
   ctx.translate(basePt.x, basePt.y);
   ctx.scale(sc, sc);
 
-  // Sombra projetada no chao 3D
   ctx.fillStyle = "rgba(0, 0, 0, 0.34)";
   ctx.beginPath(); ctx.ellipse(0, 3, 24, 11, 0, 0, Math.PI * 2); ctx.fill();
 
-  // Aro dourado 3D sob a crianca selecionada
   if (selectedHero === heroKey) {
     ctx.strokeStyle = "#fde047";
     ctx.lineWidth = 3.5;
     ctx.beginPath(); ctx.ellipse(0, 3, 30, 14, 0, 0, Math.PI * 2); ctx.stroke();
   }
 
-  // Bracos 3D com volume
   ctx.lineWidth = 6;
   ctx.lineCap = "round";
   ctx.strokeStyle = "#fed7aa";
   ctx.beginPath(); ctx.moveTo(-12, -32); ctx.lineTo(-19, -17 + swing * 0.5); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(12, -32); ctx.lineTo(19, -17 - swing * 0.5); ctx.stroke();
 
-  // Pernas
   ctx.lineWidth = 8;
   ctx.strokeStyle = isRael ? "#1e3a8a" : "#334155";
   ctx.beginPath(); ctx.moveTo(-6, -14); ctx.lineTo(-7 - swing * 0.6, 2); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(6, -14); ctx.lineTo(7 + swing * 0.6, 2); ctx.stroke();
 
-  // Sapatos 3D
   ctx.fillStyle = "#0f172a";
   fillRoundRect(ctx, -12 - swing * 0.6, -1, 10, 5.5, 2.5);
   fillRoundRect(ctx, 2 + swing * 0.6, -1, 10, 5.5, 2.5);
 
-  // Tronco / Camiseta com sombreamento 3D
   ctx.fillStyle = isRael ? "#1d4ed8" : "#be185d";
   fillRoundRect(ctx, -14, -36, 28, 24, 8);
   ctx.fillStyle = isRael ? "#3b82f6" : "#ec4899";
   fillRoundRect(ctx, -12, -36, 22, 22, 7);
 
-  // Cabeca 3D grande com luz e borda
   ctx.beginPath();
   ctx.arc(0, -54, 21, 0, Math.PI * 2);
   ctx.fillStyle = "#fed7aa";
@@ -965,7 +984,6 @@ function drawHero3D(heroKey, now) {
     ctx.lineWidth = 2.3; ctx.strokeStyle = "#0f172a"; ctx.stroke();
   }
 
-  // Etiqueta flutuante com nome
   ctx.fillStyle = "rgba(15,23,42,0.95)";
   fillRoundRect(ctx, -38, -94, 76, 20, 6);
   ctx.strokeStyle = h.color;
@@ -998,9 +1016,8 @@ function draw() {
   var now = Date.now();
   var wrap = document.getElementById("game-wrap");
   var vw = (wrap && wrap.clientWidth) ? wrap.clientWidth : window.innerWidth;
-  var vh = (wrap && wrap.clientHeight) ? wrap.clientHeight : (window.innerHeight - 105);
+  var vh = (wrap && wrap.clientHeight) ? wrap.clientHeight : (window.innerHeight - 74);
 
-  // Fundo ceu/ambiente 3D
   var bgGrad = ctx.createLinearGradient(0, 0, 0, vh);
   bgGrad.addColorStop(0, "#090d16");
   bgGrad.addColorStop(1, "#1e293b");
@@ -1009,7 +1026,6 @@ function draw() {
 
   drawHouse3D();
 
-  // Ordenacao de profundidade 3D (Painter's Algorithm) entre cards e criancas
   missionScreenBoxes = [];
   var renderables = [];
 
@@ -1030,7 +1046,6 @@ function draw() {
     }
   }
 
-  // Moedas 3D voando
   for (var cIdx = 0; cIdx < flyingCoins.length; cIdx++) {
     var c = flyingCoins[cIdx];
     var cp = project3D(c.wx, c.wy, c.wz);
@@ -1045,7 +1060,6 @@ function draw() {
     ctx.fillText("+" + c.val, cp.x, cp.y);
   }
 
-  // Confetes 3D
   for (var pIdx = 0; pIdx < confetti.length; pIdx++) {
     var p = confetti[pIdx];
     var pp = project3D(p.wx, p.wy, p.wz);
@@ -1101,7 +1115,7 @@ function openShop() {
   for (var i = 0; i < state.rewards.length; i++) {
     var r = state.rewards[i];
     var dis = h.coins < r.cost ? "disabled" : "";
-    html += '<div class="shop-item"><div><b>' + r.title + '</b><div style="color:#fbbf24;font-size:15px">$ ' + r.cost + '</div></div>' +
+    html += '<div class="shop-item"><div><b>' + r.title + '</b><div style="color:#fbbf24;font-size:14px">$ ' + r.cost + '</div></div>' +
             '<button class="buy-btn" ' + dis + ' onclick="buyReward(' + r.id + ')">Resgatar</button></div>';
   }
   document.getElementById("shop-list").innerHTML = html;
@@ -1143,7 +1157,7 @@ function checkPin() {
 function renderPending() {
   var div = document.getElementById("pending-list");
   if (!state.pending.length) {
-    div.innerHTML = "<p style='font-size:15px;color:#94a3b8'>Nenhuma tarefa pendente.</p>";
+    div.innerHTML = "<p style='font-size:14px;color:#94a3b8'>Nenhuma tarefa pendente.</p>";
     return;
   }
   var html = "";
