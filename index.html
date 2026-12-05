@@ -3,13 +3,16 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Herois da Casa - Android + PC</title>
+<title>Herois da Casa - PC e Android</title>
 <style>
   * { box-sizing: border-box; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
   html, body {
     margin: 0; padding: 0; background: #0f172a; color: #f8fafc;
     font-family: Arial, Helvetica, sans-serif;
-    display: flex; flex-direction: column; width: 100%; height: 100vh; overflow: hidden;
+    width: 100%; height: 100%; overflow: hidden;
+  }
+  .app-shell {
+    display: flex; flex-direction: column; width: 100%; height: 100%;
   }
   .hud {
     background: #1e293b; padding: 6px 8px; display: flex;
@@ -19,20 +22,20 @@
   .heroes-hud { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
   .hero-card {
     background: #0f172a; border: 2px solid #334155; border-radius: 10px;
-    padding: 4px 8px; display: flex; align-items: center; gap: 5px;
-    cursor: pointer; font-size: 12px;
+    padding: 5px 9px; display: flex; align-items: center; gap: 6px;
+    cursor: pointer; font-size: 13px; font-weight: bold;
   }
-  .hero-card.selected-dandara { border-color: #ec4899; background: rgba(236,72,153,0.2); }
-  .hero-card.selected-rael { border-color: #3b82f6; background: rgba(59,130,246,0.2); }
+  .hero-card.selected-dandara { border-color: #ec4899; background: rgba(236,72,153,0.22); }
+  .hero-card.selected-rael { border-color: #3b82f6; background: rgba(59,130,246,0.22); }
   .coin-counter {
-    background: #451a03; border: 1px solid #f59e0b; padding: 2px 6px;
+    background: #451a03; border: 1px solid #f59e0b; padding: 2px 7px;
     border-radius: 8px; color: #fde047; font-weight: bold;
   }
   .badge-xp { color: #6ee7b7; font-weight: bold; font-size: 11px; }
-  .hud-actions { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+  .hud-actions { display: flex; gap: 5px; align-items: center; flex-wrap: wrap; }
   .icon-btn {
-    background: #334155; border: none; color: #fff; padding: 6px 8px;
-    border-radius: 8px; cursor: pointer; font-size: 11px; font-weight: bold;
+    background: #334155; border: none; color: #fff; padding: 6px 9px;
+    border-radius: 8px; cursor: pointer; font-size: 12px; font-weight: bold;
   }
   .game-wrapper {
     flex: 1; position: relative; display: flex; align-items: center;
@@ -41,13 +44,14 @@
   }
   canvas {
     border-radius: 10px; border: 2px solid #334155;
-    width: 100%; height: 100%; max-width: 900px; max-height: 560px;
-    object-fit: contain; touch-action: none; cursor: pointer; display: block;
+    background: #1e293b;
+    max-width: 100%; max-height: 100%;
+    touch-action: none; cursor: pointer; display: block;
   }
   .status-bar {
-    background: #1e293b; padding: 5px 10px; display: flex;
+    background: #1e293b; padding: 6px 10px; display: flex;
     justify-content: space-between; align-items: center; border-top: 2px solid #334155;
-    font-size: 11px; color: #cbd5e1; gap: 6px; flex-wrap: wrap; flex-shrink: 0;
+    font-size: 12px; color: #cbd5e1; gap: 6px; flex-wrap: wrap; flex-shrink: 0;
   }
   .modal {
     display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85);
@@ -56,7 +60,7 @@
   .modal.open { display: flex; }
   .modal-card {
     background: #1e293b; border: 2px solid #475569; border-radius: 14px;
-    width: 100%; max-width: 420px; max-height: 85vh; overflow-y: auto; padding: 14px;
+    width: 100%; max-width: 420px; max-height: 85%; overflow-y: auto; padding: 14px;
   }
   .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
   .close-btn { background: #ef4444; border: none; color: #fff; width: 28px; height: 28px; border-radius: 50%; font-weight: bold; cursor: pointer; }
@@ -80,35 +84,36 @@
 </style>
 </head>
 <body>
-
-<div class="hud">
-  <div class="heroes-hud">
-    <div id="card-dandara" class="hero-card selected-dandara" onclick="selectHero('dandara')">
-      <span>Dandara</span>
-      <span id="d-coin-box" class="coin-counter">$ <span id="d-coins">0</span></span>
-      <span class="badge-xp">Nv.<span id="d-lvl">1</span></span>
+<div class="app-shell">
+  <div class="hud" id="top-hud">
+    <div class="heroes-hud">
+      <div id="card-dandara" class="hero-card selected-dandara" onclick="selectHero('dandara')">
+        <span>Dandara</span>
+        <span id="d-coin-box" class="coin-counter">$ <span id="d-coins">0</span></span>
+        <span class="badge-xp">Nv.<span id="d-lvl">1</span></span>
+      </div>
+      <div id="card-rael" class="hero-card" onclick="selectHero('rael')">
+        <span>Rael</span>
+        <span id="r-coin-box" class="coin-counter">$ <span id="r-coins">0</span></span>
+        <span class="badge-xp">Nv.<span id="r-lvl">1</span></span>
+      </div>
     </div>
-    <div id="card-rael" class="hero-card" onclick="selectHero('rael')">
-      <span>Rael</span>
-      <span id="r-coin-box" class="coin-counter">$ <span id="r-coins">0</span></span>
-      <span class="badge-xp">Nv.<span id="r-lvl">1</span></span>
+    <div class="hud-actions">
+      <button id="sound-btn" class="icon-btn" onclick="toggleSound()">Som: ON</button>
+      <label class="icon-btn">Foto<input type="file" accept="image/*" style="display:none" onchange="uploadPhoto(event)"></label>
+      <button class="icon-btn" onclick="openShop()">Lojinha</button>
+      <button class="icon-btn" onclick="openParents()">Pais</button>
     </div>
   </div>
-  <div class="hud-actions">
-    <button id="sound-btn" class="icon-btn" onclick="toggleSound()">Som: ON</button>
-    <label class="icon-btn">Foto<input type="file" accept="image/*" style="display:none" onchange="uploadPhoto(event)"></label>
-    <button class="icon-btn" onclick="openShop()">Lojinha</button>
-    <button class="icon-btn" onclick="openParents()">Pais</button>
+
+  <div class="game-wrapper" id="game-wrap">
+    <canvas id="houseCanvas" width="900" height="560"></canvas>
   </div>
-</div>
 
-<div class="game-wrapper">
-  <canvas id="houseCanvas" width="900" height="560"></canvas>
-</div>
-
-<div class="status-bar">
-  <div id="live-status">Toque em Dandara ou Rael e depois toque em uma tarefa na casa.</div>
-  <div id="debug-status" style="color:#94a3b8">Acao: 30s • Mobile OK</div>
+  <div class="status-bar" id="bottom-bar">
+    <div id="live-status">Toque em Dandara ou Rael e escolha uma tarefa na casa.</div>
+    <div id="debug-status" style="color:#94a3b8">Acao: 30s • Pronto</div>
+  </div>
 </div>
 
 <div id="shop-modal" class="modal">
@@ -155,24 +160,57 @@ var soundEnabled = true;
 var canvas = document.getElementById("houseCanvas");
 var ctx = canvas.getContext("2d");
 
-if (!ctx.roundRect) {
-  ctx.roundRect = function(x, y, w, h, r) {
-    var rad = typeof r === "number" ? r : 0;
-    rad = Math.min(rad, Math.abs(w) / 2, Math.abs(h) / 2);
-    this.beginPath();
-    this.moveTo(x + rad, y);
-    this.arcTo(x + w, y, x + w, y + h, rad);
-    this.arcTo(x + w, y + h, x, y + h, rad);
-    this.arcTo(x, y + h, x, y, rad);
-    this.arcTo(x, y, x + w, y, rad);
-    this.closePath();
-    return this;
-  };
+// Helper seguro para retangulo arredondado (sem depender de ctx.roundRect nativo)
+function fillRoundRect(c, x, y, w, h, r) {
+  var rad = Math.min(r || 0, Math.abs(w) / 2, Math.abs(h) / 2);
+  c.beginPath();
+  c.moveTo(x + rad, y);
+  c.arcTo(x + w, y, x + w, y + h, rad);
+  c.arcTo(x + w, y + h, x, y + h, rad);
+  c.arcTo(x, y + h, x, y, rad);
+  c.arcTo(x, y, x + w, y, rad);
+  c.closePath();
+  c.fill();
 }
 
+function strokeRoundRect(c, x, y, w, h, r) {
+  var rad = Math.min(r || 0, Math.abs(w) / 2, Math.abs(h) / 2);
+  c.beginPath();
+  c.moveTo(x + rad, y);
+  c.arcTo(x + w, y, x + w, y + h, rad);
+  c.arcTo(x + w, y + h, x, y + h, rad);
+  c.arcTo(x, y + h, x, y, rad);
+  c.arcTo(x, y, x + w, y, rad);
+  c.closePath();
+  c.stroke();
+}
+
+// Dimensionamento explicito do canvas para Android WebView / Chrome Mobile e PC
+function fitCanvas() {
+  var wrap = document.getElementById("game-wrap");
+  if (!wrap) return;
+  var availW = wrap.clientWidth - 8;
+  var availH = wrap.clientHeight - 8;
+  if (availW <= 0 || availH <= 0) {
+    availW = window.innerWidth - 12;
+    availH = window.innerHeight - 100;
+  }
+  var ratio = 900 / 560;
+  var w = availW;
+  var h = w / ratio;
+  if (h > availH) {
+    h = availH;
+    w = h * ratio;
+  }
+  canvas.style.width = Math.floor(Math.max(240, w)) + "px";
+  canvas.style.height = Math.floor(Math.max(150, h)) + "px";
+}
+window.addEventListener("resize", fitCanvas);
+window.addEventListener("orientationchange", function() { setTimeout(fitCanvas, 150); });
+
 var defaultState = {
-  dandara: { name: "Dandara", coins: 20, xp: 40, x: 170, y: 185, photo: null, color: "#ec4899", completed: [] },
-  rael:    { name: "Rael",    coins: 15, xp: 30, x: 170, y: 425, photo: null, color: "#3b82f6", completed: [] },
+  dandara: { name: "Dandara", coins: 20, xp: 40, x: 195, y: 185, photo: null, color: "#ec4899", completed: [] },
+  rael:    { name: "Rael",    coins: 15, xp: 30, x: 195, y: 425, photo: null, color: "#3b82f6", completed: [] },
   pending: [],
   rewards: [
     { id: 1, title: "Escolher o filme/desenho", cost: 60 },
@@ -184,7 +222,7 @@ var defaultState = {
 
 var state = defaultState;
 try {
-  var saved = localStorage.getItem("herois_casa_android_v2");
+  var saved = localStorage.getItem("herois_casa_v3");
   if (saved) {
     var parsed = JSON.parse(saved);
     if (parsed && parsed.dandara && parsed.rael) state = parsed;
@@ -192,7 +230,7 @@ try {
 } catch (e) {}
 
 function saveState() {
-  try { localStorage.setItem("herois_casa_android_v2", JSON.stringify(state)); } catch (e) {}
+  try { localStorage.setItem("herois_casa_v3", JSON.stringify(state)); } catch (e) {}
 }
 
 var activeTasks = {
@@ -201,16 +239,16 @@ var activeTasks = {
 };
 
 var missions = [
-  { id: "cama_d",   room: "Quarto Dandara", short: "Arrumar cama",   title: "Arrumar a cama",               x: 115, y: 145, coins: 12, xp: 15 },
-  { id: "cama_r",   room: "Quarto Rael",    short: "Arrumar cama",   title: "Arrumar a cama",               x: 115, y: 415, coins: 12, xp: 15 },
-  { id: "dentes_m", room: "Banheiro",       short: "Escovar dentes", title: "Escovar os dentes",            x: 345, y: 115, coins: 6,  xp: 10 },
-  { id: "banho",    room: "Banheiro",       short: "Tomar banho",    title: "Tomar banho",                  x: 445, y: 115, coins: 6,  xp: 10 },
-  { id: "cafe",     room: "Cozinha",        short: "Cafe / Almoco",  title: "Tomar cafe / Almocar",         x: 640, y: 175, coins: 6,  xp: 10 },
-  { id: "agua",     room: "Cozinha",        short: "Beber agua",     title: "Beber agua",                   x: 815, y: 105, coins: 12, xp: 15 },
-  { id: "jantar",   room: "Cozinha",        short: "Jantar",         title: "Jantar tudo",                  x: 735, y: 175, coins: 6,  xp: 10 },
-  { id: "tarefa",   room: "Sala & Estudos", short: "Tarefa / Ler",   title: "Fazer tarefa / Ler 20min",     x: 365, y: 455, coins: 18, xp: 20 },
-  { id: "paz",      room: "Sala & Estudos", short: "Paz irmaos",     title: "Nao brigar com irmao(a)",      x: 495, y: 395, coins: 24, xp: 25 },
-  { id: "escola",   room: "Hall / Escola",  short: "Ir p/ escola",   title: "Arrumar p/ escola e comportar",x: 765, y: 435, coins: 18, xp: 20 }
+  { id: "cama_d",   icon: "CAMA",   short: "Arrumar cama",   title: "Arrumar a cama",                x: 135, y: 120, coins: 12, xp: 15 },
+  { id: "cama_r",   icon: "CAMA",   short: "Arrumar cama",   title: "Arrumar a cama",                x: 135, y: 415, coins: 12, xp: 15 },
+  { id: "dentes_m", icon: "DENTES", short: "Escovar dentes", title: "Escovar os dentes",             x: 335, y: 115, coins: 6,  xp: 10 },
+  { id: "banho",    icon: "BANHO",  short: "Tomar banho",    title: "Tomar banho",                   x: 445, y: 115, coins: 6,  xp: 10 },
+  { id: "cafe",     icon: "CAFE",   short: "Cafe / Almoco",  title: "Tomar cafe / Almocar",          x: 585, y: 155, coins: 6,  xp: 10 },
+  { id: "jantar",   icon: "JANTAR", short: "Jantar tudo",    title: "Jantar tudo",                   x: 700, y: 155, coins: 6,  xp: 10 },
+  { id: "agua",     icon: "AGUA",   short: "Beber agua",     title: "Beber agua",                    x: 815, y: 155, coins: 12, xp: 15 },
+  { id: "tarefa",   icon: "LIVRO",  short: "Tarefa / Ler",   title: "Fazer tarefa / Ler 20min",      x: 355, y: 425, coins: 18, xp: 20 },
+  { id: "paz",      icon: "PAZ",    short: "Paz irmaos",     title: "Nao brigar com irmao(a)",       x: 525, y: 425, coins: 24, xp: 25 },
+  { id: "escola",   icon: "ESCOLA", short: "Ir p/ escola",   title: "Arrumar p/ escola e comportar", x: 755, y: 425, coins: 18, xp: 20 }
 ];
 
 var flyingCoins = [];
@@ -328,28 +366,11 @@ function buildPathTo(startX, startY, destX, destY) {
 function getCanvasCoords(clientX, clientY) {
   var rect = canvas.getBoundingClientRect();
   if (!rect.width || !rect.height) return { x: 450, y: 280 };
-  var canvasRatio = canvas.width / canvas.height;
-  var elemRatio = rect.width / rect.height;
-
-  var drawW = rect.width;
-  var drawH = rect.height;
-  var offsetX = 0;
-  var offsetY = 0;
-
-  if (elemRatio > canvasRatio) {
-    drawW = rect.height * canvasRatio;
-    offsetX = (rect.width - drawW) / 2;
-  } else {
-    drawH = rect.width / canvasRatio;
-    offsetY = (rect.height - drawH) / 2;
-  }
-
-  var normX = Math.max(0, Math.min(1, (clientX - rect.left - offsetX) / drawW));
-  var normY = Math.max(0, Math.min(1, (clientY - rect.top - offsetY) / drawH));
-
+  var scaleX = canvas.width / rect.width;
+  var scaleY = canvas.height / rect.height;
   return {
-    x: normX * canvas.width,
-    y: normY * canvas.height
+    x: (clientX - rect.left) * scaleX,
+    y: (clientY - rect.top) * scaleY
   };
 }
 
@@ -365,7 +386,8 @@ function handleCanvasTap(clientX, clientY) {
   var clickedMission = null;
   for (var i = 0; i < missions.length; i++) {
     var m = missions[i];
-    if (Math.hypot(clickX - m.x, clickY - m.y) < 52) {
+    // Hitbox generosa cobrindo o card e o titulo da tarefa
+    if (Math.abs(clickX - m.x) <= 55 && Math.abs(clickY - m.y) <= 45) {
       clickedMission = m;
       break;
     }
@@ -378,7 +400,7 @@ function handleCanvasTap(clientX, clientY) {
     }
     act.workingMission = null;
     act.queuedMission = clickedMission;
-    act.waypoints = buildPathTo(h.x, h.y, clickedMission.x, clickedMission.y + 24);
+    act.waypoints = buildPathTo(h.x, h.y, clickedMission.x, clickedMission.y + 30);
     document.getElementById("live-status").innerText = h.name + " indo para: " + clickedMission.title;
   } else {
     act.workingMission = null;
@@ -508,48 +530,157 @@ function update() {
 }
 
 function drawHouse() {
-  ctx.fillStyle = "#f3e8d2"; ctx.fillRect(20, 20, 250, 215);
-  ctx.fillStyle = "#ead7b7"; ctx.fillRect(20, 315, 250, 225);
+  // Pisos dos comodos
+  ctx.fillStyle = "#f3e8d2"; ctx.fillRect(20, 20, 245, 210);
+  ctx.fillStyle = "#ead7b7"; ctx.fillRect(20, 315, 245, 220);
   ctx.fillStyle = "#f1f5f9"; ctx.fillRect(20, 235, 860, 80);
-  ctx.fillStyle = "#e0f2fe"; ctx.fillRect(270, 20, 240, 215);
-  ctx.fillStyle = "#f8fafc"; ctx.fillRect(510, 20, 370, 215);
-  ctx.fillStyle = "#e7d3b5"; ctx.fillRect(270, 315, 370, 225);
-  ctx.fillStyle = "#ede9fe"; ctx.fillRect(640, 315, 240, 225);
+  ctx.fillStyle = "#e0f2fe"; ctx.fillRect(275, 20, 230, 210);
+  ctx.fillStyle = "#f8fafc"; ctx.fillRect(515, 20, 365, 210);
+  ctx.fillStyle = "#e7d3b5"; ctx.fillRect(275, 315, 360, 220);
+  ctx.fillStyle = "#ede9fe"; ctx.fillRect(645, 315, 235, 220);
 
-  ctx.fillStyle = "#f472b6"; ctx.roundRect(35, 42, 95, 130, 8); ctx.fill();
-  ctx.fillStyle = "#3b82f6"; ctx.roundRect(35, 365, 95, 130, 8); ctx.fill();
-  ctx.fillStyle = "#b45309"; ctx.roundRect(625, 125, 145, 72, 10); ctx.fill();
-  ctx.fillStyle = "#475569"; ctx.roundRect(455, 465, 145, 52, 10); ctx.fill();
-  ctx.fillStyle = "#7c3aed"; ctx.roundRect(795, 345, 70, 140, 10); ctx.fill();
+  // Moveis decorativos
+  ctx.fillStyle = "#f472b6"; fillRoundRect(ctx, 32, 58, 70, 110, 8);
+  ctx.fillStyle = "#3b82f6"; fillRoundRect(ctx, 32, 365, 70, 110, 8);
+  ctx.fillStyle = "#b45309"; fillRoundRect(ctx, 560, 62, 260, 42, 8);
+  ctx.fillStyle = "#475569"; fillRoundRect(ctx, 320, 475, 260, 45, 8);
+  ctx.fillStyle = "#7c3aed"; fillRoundRect(ctx, 795, 355, 65, 115, 8);
 
+  // Paredes
   ctx.fillStyle = "#334155";
-  ctx.fillRect(12, 12, 876, 12);
-  ctx.fillRect(12, 536, 876, 12);
-  ctx.fillRect(12, 12, 12, 536);
-  ctx.fillRect(876, 12, 12, 536);
-  ctx.fillRect(265, 20, 10, 215);
-  ctx.fillRect(505, 20, 10, 215);
-  ctx.fillRect(20, 230, 250, 10);
-  ctx.fillRect(270, 230, 240, 10);
-  ctx.fillRect(510, 230, 370, 10);
-  ctx.fillRect(20, 310, 250, 10);
-  ctx.fillRect(270, 310, 370, 10);
-  ctx.fillRect(265, 315, 10, 225);
-  ctx.fillRect(635, 315, 10, 225);
+  ctx.fillRect(12, 12, 876, 10);
+  ctx.fillRect(12, 538, 876, 10);
+  ctx.fillRect(12, 12, 10, 536);
+  ctx.fillRect(878, 12, 10, 536);
+  ctx.fillRect(265, 20, 10, 210);
+  ctx.fillRect(505, 20, 10, 210);
+  ctx.fillRect(20, 230, 860, 8);
+  ctx.fillRect(20, 310, 860, 8);
+  ctx.fillRect(265, 315, 10, 223);
+  ctx.fillRect(635, 315, 10, 223);
 
+  // Placas dos comodos
   var labels = [
-    ["QUARTO DANDARA", 34, 34],
-    ["QUARTO RAEL", 34, 334],
-    ["BANHEIRO", 284, 34],
-    ["COZINHA", 524, 92],
-    ["SALA & ESTUDOS", 284, 334],
-    ["SAIDA ESCOLA", 654, 334]
+    ["QUARTO DANDARA", 30, 38],
+    ["QUARTO RAEL", 30, 336],
+    ["BANHEIRO", 285, 38],
+    ["COZINHA", 525, 38],
+    ["SALA & ESTUDOS", 285, 336],
+    ["SAIDA ESCOLA", 655, 336]
   ];
-  ctx.font = "bold 10px Arial";
+  ctx.font = "bold 11px Arial";
   ctx.textAlign = "left";
+  ctx.textBaseline = "alphabetic";
   for (var i = 0; i < labels.length; i++) {
     ctx.fillStyle = "#0f172a";
     ctx.fillText(labels[i][0], labels[i][1], labels[i][2]);
+  }
+}
+
+function drawMissionIcon(iconType, done) {
+  ctx.strokeStyle = done ? "#e2e8f0" : "#ffffff";
+  ctx.fillStyle = done ? "#e2e8f0" : "#ffffff";
+  ctx.lineWidth = 2.2;
+
+  if (done) {
+    // Checkmark
+    ctx.beginPath();
+    ctx.moveTo(-8, 0);
+    ctx.lineTo(-2, 7);
+    ctx.lineTo(9, -7);
+    ctx.stroke();
+    return;
+  }
+
+  if (iconType === "CAMA") {
+    ctx.fillRect(-10, -2, 20, 8);
+    ctx.fillRect(-10, -8, 6, 6);
+    ctx.fillRect(-10, 6, 3, 4);
+    ctx.fillRect(7, 6, 3, 4);
+  } else if (iconType === "DENTES") {
+    ctx.beginPath(); ctx.moveTo(-10, 3); ctx.lineTo(10, 3); ctx.stroke();
+    ctx.fillRect(2, -3, 8, 5);
+  } else if (iconType === "BANHO") {
+    ctx.beginPath(); ctx.arc(0, -4, 7, Math.PI, 0); ctx.stroke();
+    ctx.fillRect(-5, 0, 2, 4);
+    ctx.fillRect(0, 2, 2, 4);
+    ctx.fillRect(5, 0, 2, 4);
+  } else if (iconType === "CAFE" || iconType === "JANTAR") {
+    ctx.beginPath(); ctx.arc(0, 0, 8, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, 0, 4, 0, Math.PI * 2); ctx.stroke();
+  } else if (iconType === "AGUA") {
+    ctx.beginPath();
+    ctx.moveTo(0, -9);
+    ctx.quadraticCurveTo(8, 2, 0, 9);
+    ctx.quadraticCurveTo(-8, 2, 0, -9);
+    ctx.fill();
+  } else if (iconType === "LIVRO") {
+    ctx.strokeRect(-9, -7, 8, 14);
+    ctx.strokeRect(1, -7, 8, 14);
+  } else if (iconType === "PAZ") {
+    ctx.beginPath(); ctx.arc(-4, -3, 3, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(4, -3, 3, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(0, 2, 6, 0.1 * Math.PI, 0.9 * Math.PI); ctx.stroke();
+  } else if (iconType === "ESCOLA") {
+    fillRoundRect(ctx, -8, -6, 16, 14, 3);
+    ctx.strokeRect(-4, -10, 8, 4);
+  } else {
+    ctx.font = "bold 16px Arial";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("?", 0, 0);
+  }
+}
+
+function drawMissions() {
+  for (var i = 0; i < missions.length; i++) {
+    var m = missions[i];
+    var dDone = state.dandara.completed.indexOf(m.id) > -1;
+    var rDone = state.rael.completed.indexOf(m.id) > -1;
+    var allDone = dDone && rDone;
+
+    ctx.save();
+    ctx.translate(m.x, m.y);
+
+    // Card externo claro e legivel para cada tarefa
+    ctx.fillStyle = allDone ? "rgba(71, 85, 105, 0.92)" : "rgba(15, 23, 42, 0.92)";
+    fillRoundRect(ctx, -52, -26, 104, 62, 10);
+
+    ctx.strokeStyle = allDone ? "#94a3b8" : "#f59e0b";
+    ctx.lineWidth = 2;
+    strokeRoundRect(ctx, -52, -26, 104, 62, 10);
+
+    // Caixa do icone no topo do card
+    ctx.save();
+    ctx.translate(0, -8);
+    ctx.fillStyle = allDone ? "#10b981" : "#d97706";
+    fillRoundRect(ctx, -15, -13, 30, 26, 6);
+    drawMissionIcon(m.icon, allDone);
+    ctx.restore();
+
+    // Nome da tarefa sempre visivel abaixo do icone
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 10.5px Arial";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(m.short, 0, 14);
+
+    // Valor em moedas
+    ctx.fillStyle = "#fde047";
+    ctx.font = "bold 9.5px Arial";
+    ctx.fillText("$" + m.coins, 0, 27);
+
+    // Bolinhas indicando quem ja concluiu (Rosa = Dandara, Azul = Rael)
+    if (dDone) {
+      ctx.fillStyle = "#ec4899";
+      ctx.beginPath(); ctx.arc(-42, -16, 5, 0, Math.PI * 2); ctx.fill();
+    }
+    if (rDone) {
+      ctx.fillStyle = "#3b82f6";
+      ctx.beginPath(); ctx.arc(42, -16, 5, 0, Math.PI * 2); ctx.fill();
+    }
+
+    ctx.restore();
   }
 }
 
@@ -559,7 +690,7 @@ function drawFullBodyHero(heroKey, now) {
   var isRael = heroKey === "rael";
   var isWalking = act.waypoints.length > 0;
   var isWorking = !!act.workingMission;
-  var scale = isRael ? 0.88 : 1.0;
+  var scale = isRael ? 0.9 : 1.0;
   var swing = isWalking ? Math.sin(act.walkPhase) * 10 : (isWorking ? Math.sin(now / 110) * 7 : 0);
 
   ctx.save();
@@ -578,8 +709,7 @@ function drawFullBodyHero(heroKey, now) {
   ctx.beginPath(); ctx.moveTo(5, 6); ctx.lineTo(6 + swing * 0.6, 20); ctx.stroke();
 
   ctx.fillStyle = isRael ? "#2563eb" : "#db2777";
-  ctx.roundRect(-11, -13, 22, 21, 6);
-  ctx.fill();
+  fillRoundRect(ctx, -11, -13, 22, 21, 6);
 
   ctx.beginPath();
   ctx.arc(0, -26, 15, 0, Math.PI * 2);
@@ -600,22 +730,26 @@ function drawFullBodyHero(heroKey, now) {
     ctx.beginPath(); ctx.arc(5, -27, 2, 0, Math.PI * 2); ctx.fill();
   }
 
+  // Etiqueta do nome do personagem
+  ctx.fillStyle = "rgba(15,23,42,0.85)";
+  fillRoundRect(ctx, -28, -56, 56, 15, 5);
   ctx.fillStyle = "#fff";
-  ctx.font = "bold 11px Arial";
+  ctx.font = "bold 10.5px Arial";
   ctx.textAlign = "center";
-  ctx.fillText(h.name, 0, -46);
+  ctx.textBaseline = "middle";
+  ctx.fillText(h.name, 0, -48.5);
 
   if (isWorking) {
     var elapsed = Math.min(ACTION_DURATION, now - act.startTime);
     var pct = elapsed / ACTION_DURATION;
     var secsLeft = Math.ceil((ACTION_DURATION - elapsed) / 1000);
-    ctx.fillStyle = "rgba(15,23,42,0.9)";
-    ctx.roundRect(-40, -72, 80, 16, 8); ctx.fill();
+    ctx.fillStyle = "rgba(15,23,42,0.92)";
+    fillRoundRect(ctx, -40, -76, 80, 16, 8);
     ctx.fillStyle = "#10b981";
-    ctx.roundRect(-38, -70, 76 * pct, 12, 6); ctx.fill();
+    fillRoundRect(ctx, -38, -74, 76 * pct, 12, 6);
     ctx.fillStyle = "#fff";
     ctx.font = "bold 10px Arial";
-    ctx.fillText(secsLeft + "s", 0, -61);
+    ctx.fillText(secsLeft + "s", 0, -68);
   }
 
   ctx.restore();
@@ -625,35 +759,7 @@ function draw() {
   var now = Date.now();
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   drawHouse();
-
-  for (var i = 0; i < missions.length; i++) {
-    var m = missions[i];
-    var dDone = state.dandara.completed.indexOf(m.id) > -1;
-    var rDone = state.rael.completed.indexOf(m.id) > -1;
-    var allDone = dDone && rDone;
-
-    ctx.save();
-    ctx.translate(m.x, m.y);
-    ctx.fillStyle = allDone ? "#64748b" : "#f59e0b";
-    ctx.strokeStyle = "#78350f";
-    ctx.lineWidth = 2;
-    ctx.roundRect(-18, -18, 36, 36, 8);
-    ctx.fill(); ctx.stroke();
-
-    ctx.fillStyle = "#fff";
-    ctx.font = "bold 16px Arial";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText(allDone ? "OK" : "?", 0, 0);
-
-    ctx.fillStyle = "rgba(15,23,42,0.88)";
-    ctx.roundRect(-44, 21, 88, 15, 5); ctx.fill();
-    ctx.fillStyle = "#f8fafc";
-    ctx.font = "bold 9px Arial";
-    ctx.fillText(m.short, 0, 29);
-    ctx.restore();
-  }
-
+  drawMissions();
   drawFullBodyHero("dandara", now);
   drawFullBodyHero("rael", now);
 
@@ -664,7 +770,8 @@ function draw() {
     ctx.fillStyle = "#000";
     ctx.font = "bold 10px Arial";
     ctx.textAlign = "center";
-    ctx.fillText("+" + c.val, c.x, c.y + 3);
+    ctx.textBaseline = "middle";
+    ctx.fillText("+" + c.val, c.x, c.y);
   }
 
   for (var pIdx = 0; pIdx < confetti.length; pIdx++) {
@@ -689,7 +796,7 @@ function selectHero(heroKey) {
   selectedHero = heroKey;
   document.getElementById("card-dandara").className = "hero-card" + (heroKey === "dandara" ? " selected-dandara" : "");
   document.getElementById("card-rael").className = "hero-card" + (heroKey === "rael" ? " selected-rael" : "");
-  document.getElementById("live-status").innerText = state[heroKey].name + " selecionado(a). Toque em uma tarefa.";
+  document.getElementById("live-status").innerText = state[heroKey].name + " selecionado(a). Escolha uma tarefa.";
   if (document.getElementById("shop-modal").className.indexOf("open") > -1) openShop();
 }
 
@@ -803,6 +910,8 @@ function closeModals() {
   for (var i = 0; i < modals.length; i++) modals[i].className = "modal";
 }
 
+fitCanvas();
+setTimeout(fitCanvas, 200);
 updateHUD();
 loop();
 </script>
