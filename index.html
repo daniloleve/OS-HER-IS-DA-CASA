@@ -563,4 +563,405 @@ function strokeRoundRect(c, x, y, w, h, r) {
   c.stroke();
 }
 
-function drawBox3D(x1, y1, z1, x
+function drawBox3D(x1, y1, z1, x2, y2, z2, topFill, frontFill, sideFill, edgeColor) {
+  if (!ctx) return;
+  var p000 = project3D(x1, y1, z1);
+  var p100 = project3D(x2, y1, z1);
+  var p110 = project3D(x2, y2, z1);
+  var p010 = project3D(x1, y2, z1);
+  var p001 = project3D(x1, y1, z2);
+  var p101 = project3D(x2, y1, z2);
+  var p111 = project3D(x2, y2, z2);
+  var p011 = project3D(x1, y2, z2);
+
+  ctx.fillStyle = sideFill;
+  ctx.beginPath();
+  ctx.moveTo(p000.x, p000.y); ctx.lineTo(p010.x, p010.y);
+  ctx.lineTo(p011.x, p011.y); ctx.lineTo(p001.x, p001.y);
+  ctx.closePath(); ctx.fill();
+  if (edgeColor) { ctx.strokeStyle = edgeColor; ctx.lineWidth = 0.9; ctx.stroke(); }
+
+  ctx.fillStyle = frontFill;
+  ctx.beginPath();
+  ctx.moveTo(p010.x, p010.y); ctx.lineTo(p110.x, p110.y);
+  ctx.lineTo(p111.x, p111.y); ctx.lineTo(p011.x, p011.y);
+  ctx.closePath(); ctx.fill();
+  if (edgeColor) { ctx.strokeStyle = edgeColor; ctx.lineWidth = 0.9; ctx.stroke(); }
+
+  ctx.fillStyle = topFill;
+  ctx.beginPath();
+  ctx.moveTo(p001.x, p001.y); ctx.lineTo(p101.x, p101.y);
+  ctx.lineTo(p111.x, p111.y); ctx.lineTo(p011.x, p011.y);
+  ctx.closePath(); ctx.fill();
+}
+
+function drawFloorQuad3D(x1, y1, x2, y2, fillStyle, borderCol) {
+  if (!ctx) return;
+  var a = project3D(x1, y1, 0);
+  var b = project3D(x2, y1, 0);
+  var c = project3D(x2, y2, 0);
+  var d = project3D(x1, y2, 0);
+  ctx.fillStyle = fillStyle;
+  ctx.beginPath();
+  ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y);
+  ctx.lineTo(c.x, c.y); ctx.lineTo(d.x, d.y);
+  ctx.closePath(); ctx.fill();
+  if (borderCol) { ctx.strokeStyle = borderCol; ctx.lineWidth = 1.5; ctx.stroke(); }
+}
+
+var STORAGE_KEY = "vila_herois_sims_rotina_v2";
+var PHOTOS_STORAGE_KEY = "vila_herois_fotos_permanentes_v1";
+
+var defaultState = {
+  lastResetDate: getTodayKey(),
+  lastWeekStart: getWeekStartKey(),
+  dandara: { name: "Dandara", coins: 0, xp: 0, x: 1380, y: 240,  photo: null, color: "#ec4899", completed: [], completedDates: {}, dianaScoredDate: null, mariaBlessingDate: null, carlinBlessingDate: null, isChild: true },
+  rael:    { name: "Rael",    coins: 0, xp: 0, x: 1490, y: 240,  photo: null, color: "#3b82f6", completed: [], completedDates: {}, dianaScoredDate: null, mariaBlessingDate: null, carlinBlessingDate: null, isChild: true },
+  danilo:  { name: "Papai Danilo",  coins: 0, xp: 0, x: -870, y: -270, photo: null, color: "#0284c7", completed: [], completedDates: {}, dianaScoredDate: null, mariaBlessingDate: null, carlinBlessingDate: null, isChild: false },
+  luciana: { name: "Mamae Luciana", coins: 0, xp: 0, x: -340, y: -270, photo: null, color: "#db2777", completed: [], completedDates: {}, dianaScoredDate: null, mariaBlessingDate: null, carlinBlessingDate: null, isChild: false },
+  maria:   { name: "Vovo Maria",    coins: 0, xp: 0, x: 150,  y: -310, photo: null, color: "#a855f7", completed: [], completedDates: {}, dianaScoredDate: null, mariaBlessingDate: null, carlinBlessingDate: null, isChild: false },
+  pending: [],
+  rewards: [
+    { id: 1, title: "Escolher o filme/desenho", cost: 60 },
+    { id: 2, title: "20 min extras de tela", cost: 80 },
+    { id: 3, title: "Sorvete no passeio", cost: 110 },
+    { id: 4, title: "Escolher o jantar de sexta", cost: 150 },
+    { id: 5, title: "Passeio especial no parque", cost: 250 }
+  ]
+};
+
+var MOVABLE_KEYS = ["dandara", "rael", "danilo", "luciana", "maria"];
+
+function loadSavedPhotosMap() {
+  try {
+    var raw = safeGetItem(PHOTOS_STORAGE_KEY);
+    return raw ? (JSON.parse(raw) || {}) : {};
+  } catch (e) {
+    return {};
+  }
+}
+
+function savePhotosMap(map) {
+  try {
+    safeSetItem(PHOTOS_STORAGE_KEY, JSON.stringify(map));
+  } catch (e) {}
+}
+
+var state = JSON.parse(JSON.stringify(defaultState));
+try {
+  var saved = safeGetItem(STORAGE_KEY);
+  var photosMap = loadSavedPhotosMap();
+  if (saved) {
+    var parsed = JSON.parse(saved);
+    if (parsed && parsed.dandara && parsed.rael) {
+      state = parsed;
+      if (!state.lastWeekStart) state.lastWeekStart = getWeekStartKey();
+      if (!state.danilo)  state.danilo  = JSON.parse(JSON.stringify(defaultState.danilo));
+      if (!state.luciana) state.luciana = JSON.parse(JSON.stringify(defaultState.luciana));
+      if (!state.maria)   state.maria   = JSON.parse(JSON.stringify(defaultState.maria));
+      if (!Array.isArray(state.rewards) || !state.rewards.length) {
+        state.rewards = JSON.parse(JSON.stringify(defaultState.rewards));
+      }
+      if (!Array.isArray(state.pending)) state.pending = [];
+    }
+  }
+  for (var pk = 0; pk < MOVABLE_KEYS.length; pk++) {
+    var pKey = MOVABLE_KEYS[pk];
+    if (!Array.isArray(state[pKey].completed)) state[pKey].completed = [];
+    if (!state[pKey].completedDates) state[pKey].completedDates = {};
+    if (state[pKey].dianaScoredDate === undefined) state[pKey].dianaScoredDate = null;
+    if (state[pKey].mariaBlessingDate === undefined) state[pKey].mariaBlessingDate = null;
+    if (state[pKey].carlinBlessingDate === undefined) state[pKey].carlinBlessingDate = null;
+    if (photosMap[pKey]) {
+      state[pKey].photo = photosMap[pKey];
+    } else if (state[pKey].photo) {
+      photosMap[pKey] = state[pKey].photo;
+      savePhotosMap(photosMap);
+    }
+  }
+} catch (e) {
+  state = JSON.parse(JSON.stringify(defaultState));
+}
+
+function ensureDailyAndWeeklyRefresh(forceNotify) {
+  var today = getTodayKey();
+  var currentWeek = getWeekStartKey();
+  var changed = false;
+  var weeklyResetOccurred = false;
+
+  if (state.lastWeekStart !== currentWeek) {
+    state.lastWeekStart = currentWeek;
+    state.lastResetDate = today;
+    state.dandara.coins = 0; state.dandara.xp = 0; state.dandara.completed = []; state.dandara.completedDates = {};
+    state.dandara.dianaScoredDate = null; state.dandara.mariaBlessingDate = null; state.dandara.carlinBlessingDate = null;
+    state.rael.coins = 0; state.rael.xp = 0; state.rael.completed = []; state.rael.completedDates = {};
+    state.rael.dianaScoredDate = null; state.rael.mariaBlessingDate = null; state.rael.carlinBlessingDate = null;
+    state.pending = [];
+    flyingCoins = [];
+    changed = true;
+    weeklyResetOccurred = true;
+  }
+
+  if (state.lastResetDate !== today) {
+    state.lastResetDate = today;
+    changed = true;
+  }
+
+  for (var k = 0; k < MOVABLE_KEYS.length; k++) {
+    var key = MOVABLE_KEYS[k];
+    var h = state[key];
+    if (!h.completedDates) h.completedDates = {};
+    if (!Array.isArray(h.completed)) h.completed = [];
+    if (h.dianaScoredDate && h.dianaScoredDate !== today) { h.dianaScoredDate = null; changed = true; }
+    if (h.mariaBlessingDate && h.mariaBlessingDate !== today) { h.mariaBlessingDate = null; changed = true; }
+    if (h.carlinBlessingDate && h.carlinBlessingDate !== today) { h.carlinBlessingDate = null; changed = true; }
+
+    var validToday = [];
+    for (var mKey in h.completedDates) {
+      if (Object.prototype.hasOwnProperty.call(h.completedDates, mKey)) {
+        if (h.completedDates[mKey] === today) validToday.push(mKey);
+        else { delete h.completedDates[mKey]; changed = true; }
+      }
+    }
+    if (validToday.length !== h.completed.length) {
+      h.completed = validToday;
+      changed = true;
+    }
+  }
+
+  if (changed) {
+    saveState();
+    updateHUD();
+    if (forceNotify) {
+      var st = document.getElementById("live-status");
+      if (st) st.innerText = weeklyResetOccurred ? "Nova semana! Pontuacao zerada e tarefas renovadas." : "Novo dia! Tarefas e bencaos renovadas.";
+    }
+  }
+}
+
+function isMissionDoneToday(heroKey, missionId) {
+  var h = state[heroKey];
+  if (!h || !h.completedDates) return false;
+  return h.completedDates[missionId] === getTodayKey();
+}
+
+function hasScoredDianaToday(heroKey) {
+  return !!(state[heroKey] && state[heroKey].dianaScoredDate === getTodayKey());
+}
+
+function hasScoredBlessingToday(heroKey, elderType) {
+  var h = state[heroKey];
+  if (!h) return false;
+  var field = elderType === "carlin" ? "carlinBlessingDate" : "mariaBlessingDate";
+  return h[field] === getTodayKey();
+}
+
+function saveState() {
+  safeSetItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+function isChildKey(key) {
+  return key === "dandara" || key === "rael";
+}
+
+function getActiveChildKey() {
+  return isChildKey(selectedHero) ? selectedHero : "dandara";
+}
+
+function makeTaskSlot() {
+  return {
+    waypoints: [], queuedMission: null, queuedPlayDiana: false, queuedBlessing: null,
+    workingMission: null, playingDiana: false, blessingTarget: null,
+    startTime: 0, duration: ACTION_DURATION, lastTick: 0, earnedThisRun: 0,
+    walkPhase: 0, lastStepSound: 0
+  };
+}
+
+var activeTasks = {
+  dandara: makeTaskSlot(), rael: makeTaskSlot(), danilo: makeTaskSlot(), luciana: makeTaskSlot(), maria: makeTaskSlot()
+};
+
+var missions = [
+  { id: "cama",        period: "Manha", zone: "Nossa Casa",  icon: "CAMA",    short: "Arrumar Cama",      title: "Ao acordar: arrumar a cama",                       x: -900, y: -420, coins: 10, xp: 15 },
+  { id: "dentes_m",    period: "Manha", zone: "Nossa Casa",  icon: "DENTES",  short: "Escovar (Manha)",   title: "Escovar os dentes ao acordar",                     x: -710, y: -420, coins: 8,  xp: 10 },
+  { id: "roupa",       period: "Manha", zone: "Nossa Casa",  icon: "ROUPA",   short: "Trocar de Roupa",   title: "Trocar de roupa",                                  x: -520, y: -420, coins: 8,  xp: 10 },
+  { id: "cafe",        period: "Manha", zone: "Nossa Casa",  icon: "CAFE",    short: "Cafe da Manha",     title: "Tomar cafe da manha",                              x: -330, y: -420, coins: 10, xp: 15 },
+  { id: "remedio",     period: "Manha", zone: "Nossa Casa",  icon: "REMEDIO", short: "Remedio (Dandara)", title: "Tomar remedio (somente a Dandara)",                x: -880, y: -230, coins: 12, xp: 15, onlyHero: "dandara" },
+  { id: "mochila",     period: "Manha", zone: "Nossa Casa",  icon: "MOCHILA", short: "Mochila/Uniforme",  title: "Arrumar mochila, lancheira e vestir uniforme",     x: -540, y: -230, coins: 14, xp: 20 },
+  { id: "almoco",      period: "Tarde", zone: "Vovo Maria",  icon: "ALMOCO",  short: "Almocar Vovo",      title: "Almocar na Vovo Maria",                            x: -60,  y: -360, coins: 12, xp: 15 },
+  { id: "sobremesa",   period: "Tarde", zone: "Vovo Maria",  icon: "DOCE",    short: "Sobremesa",         title: "Comer sobremesa na Vovo Maria",                    x: 160,  y: -360, coins: 8,  xp: 10 },
+  { id: "ir_escola",   period: "Tarde", zone: "Vovo Maria",  icon: "PAZ",     short: "Ir p/ Escola",      title: "Ir para a escola em harmonia",                     x: 370,  y: -240, coins: 15, xp: 20 },
+  { id: "escola_comp", period: "Tarde", zone: "Escola",      icon: "ESCOLA",  short: "Comportar Escola",  title: "Comportar bem na escola",                          x: 820,  y: -280, coins: 20, xp: 25 },
+  { id: "voltar_esc",  period: "Tarde", zone: "Escola",      icon: "PAZ",     short: "Voltar em Paz",     title: "Retornar da escola em paz e harmonia",             x: 820,  y: -155, coins: 15, xp: 20 },
+  { id: "tarefa",      period: "Noite", zone: "Estudos",     icon: "LIVRO",   short: "Fazer Tarefa",      title: "Ao chegar da escola: fazer tarefa",                x: -850, y: 245,  coins: 18, xp: 25 },
+  { id: "banho",       period: "Noite", zone: "Banheiro",    icon: "BANHO",   short: "Tomar Banho",       title: "Tomar banho",                                      x: -610, y: 245,  coins: 12, xp: 15 },
+  { id: "jantar",      period: "Noite", zone: "Cozinha",     icon: "JANTAR",  short: "Jantar",            title: "Jantar",                                           x: -370, y: 245,  coins: 12, xp: 15 },
+  { id: "smurfs",      period: "Noite", zone: "Sala TV",     icon: "TV",      short: "30m Smurfs/TV",     title: "Brincar / assistir 30 min Smurfs ou Netflix",      x: -115, y: 270,  coins: 10, xp: 15 },
+  { id: "dentes_n",    period: "Noite", zone: "Banheiro",    icon: "DENTES",  short: "Escovar (Noite)",   title: "Por ultimo: escovar os dentes antes de dormir",    x: 310,  y: 265,  coins: 10, xp: 15 },
+  { id: "historinha",  period: "Noite", zone: "Quarto",      icon: "HISTORIA",short: "Deitar/Historinha", title: "Deitar e ouvir historinha",                        x: 820,  y: 265,  coins: 14, xp: 20 }
+];
+
+var flyingCoins = [];
+var confetti = [];
+var loadedImages = {};
+var audioCtx = null;
+var lastFrameTime = Date.now();
+var lastDayCheck = Date.now();
+var missionHitAreas = [];
+var carX = -1550;
+
+function getAudioCtx() {
+  try {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    if (!audioCtx) audioCtx = new AC();
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    return audioCtx;
+  } catch (e) { return null; }
+}
+
+function toggleSound() {
+  soundEnabled = !soundEnabled;
+  document.getElementById("sound-btn").innerText = soundEnabled ? "Som: ON" : "Som: OFF";
+  if (soundEnabled) getAudioCtx();
+}
+
+function playStepSound(isRael) {
+  if (!soundEnabled) return;
+  var aCtx = getAudioCtx();
+  if (!aCtx) return;
+  try {
+    var osc = aCtx.createOscillator();
+    var gain = aCtx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(isRael ? 165 : 135, aCtx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(55, aCtx.currentTime + 0.06);
+    gain.gain.setValueAtTime(0.05, aCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, aCtx.currentTime + 0.065);
+    osc.connect(gain); gain.connect(aCtx.destination);
+    osc.start(); osc.stop(aCtx.currentTime + 0.07);
+  } catch (e) {}
+}
+
+function playCoinSound(pitch) {
+  if (!soundEnabled) return;
+  var aCtx = getAudioCtx();
+  if (!aCtx) return;
+  try {
+    var p = pitch || 987.77;
+    var osc = aCtx.createOscillator();
+    var gain = aCtx.createGain();
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(p, aCtx.currentTime);
+    osc.frequency.setValueAtTime(p * 1.33, aCtx.currentTime + 0.06);
+    gain.gain.setValueAtTime(0.12, aCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, aCtx.currentTime + 0.25);
+    osc.connect(gain); gain.connect(aCtx.destination);
+    osc.start(); osc.stop(aCtx.currentTime + 0.26);
+  } catch (e) {}
+}
+
+function playApplauseAndCheer() {
+  if (!soundEnabled) return;
+  var aCtx = getAudioCtx();
+  if (!aCtx) return;
+  try {
+    var notes = [523.25, 659.25, 783.99, 1046.50];
+    for (var i = 0; i < notes.length; i++) {
+      var osc = aCtx.createOscillator();
+      var g = aCtx.createGain();
+      osc.type = "triangle";
+      var t0 = aCtx.currentTime + i * 0.09;
+      osc.frequency.setValueAtTime(notes[i], t0);
+      g.gain.setValueAtTime(0.11, t0);
+      g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.35);
+      osc.connect(g); g.connect(aCtx.destination);
+      osc.start(t0); osc.stop(t0 + 0.36);
+    }
+  } catch (e) {}
+}
+
+function spawnFlyingCoin(heroKey, wx, wy, wz, val) {
+  flyingCoins.push({ heroKey: heroKey, wx: wx, wy: wy, wz: wz, sx: wx, sy: wy, sz: wz, dx: wx - 60, dy: wy - 140, dz: 170, t: 0, val: val });
+}
+
+function spawnConfetti(wx, wy, wz) {
+  var colors = ["#f59e0b", "#ec4899", "#3b82f6", "#10b981", "#fde047"];
+  for (var i = 0; i < 28; i++) {
+    var angle = (Math.PI * 2 * i) / 28;
+    var speed = 3 + (i % 4);
+    confetti.push({ wx: wx, wy: wy, wz: wz, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, vz: 4.5 + (i % 3), color: colors[i % colors.length], life: 1 });
+  }
+}
+
+function getBuildingDoor(wx, wy) {
+  if (wy < -60) {
+    if (wx < -980) return { x: -1290, y: -72 };
+    if (wx < -210) return { x: -610, y: -75 };
+    if (wx < 510)  return { x: 150,  y: -75 };
+    if (wx < 1130) return { x: 820,  y: -75 };
+    return { x: 1440, y: -72 };
+  }
+  if (wy > 80) {
+    if (wx < -980) return { x: -1290, y: 92 };
+    if (wx < -210) return { x: -610, y: 95 };
+    if (wx < 510)  return { x: 150,  y: 95 };
+    if (wx < 1130) return { x: 820,  y: 95 };
+    return { x: 1440, y: 92 };
+  }
+  return null;
+}
+
+function buildStreetPath(startX, startY, destX, destY) {
+  var pts = [];
+  var startDoor = getBuildingDoor(startX, startY);
+  var destDoor = getBuildingDoor(destX, destY);
+  var sameBuilding = startDoor && destDoor && startDoor.x === destDoor.x && startDoor.y === destDoor.y;
+  if (!sameBuilding) {
+    if (startDoor) {
+      pts.push({ x: startDoor.x, y: startDoor.y });
+      pts.push({ x: startDoor.x, y: startDoor.y < 0 ? -48 : 68 });
+    }
+    if (destDoor) {
+      var sidewalkY = destDoor.y < 0 ? -48 : 68;
+      pts.push({ x: destDoor.x, y: sidewalkY });
+      pts.push({ x: destDoor.x, y: destDoor.y });
+    } else {
+      pts.push({ x: destX, y: destY < 0 ? -48 : 68 });
+    }
+  }
+  pts.push({ x: destX, y: destY });
+  return pts;
+}
+
+function clearHeroTaskState(act) {
+  act.workingMission = null;
+  act.playingDiana = false;
+  act.blessingTarget = null;
+  act.queuedMission = null;
+  act.queuedPlayDiana = false;
+  act.queuedBlessing = null;
+}
+
+function startMissionForSelectedHero(m) {
+  ensureDailyAndWeeklyRefresh(false);
+  var h = state[selectedHero];
+  var act = activeTasks[selectedHero];
+  if (!isChildKey(selectedHero)) {
+    clearHeroTaskState(act);
+    act.waypoints = buildStreetPath(h.x, h.y, m.x, m.y);
+    document.getElementById("live-status").innerText = h.name + " caminhando ate '" + m.short + "'.";
+    return;
+  }
+  if (m.onlyHero && m.onlyHero !== selectedHero) {
+    document.getElementById("live-status").innerText = "A tarefa '" + m.short + "' e exclusiva da Dandara!";
+    return;
+  }
+  if (isMissionDoneToday(selectedHero, m.id)) {
+    document.getElementById("live-status").innerText = h.name + " ja concluiu '" + m.short + "' hoje!";
+    return;
+  }
+  clearHeroTaskState(act);
+  act.queuedMission = m;
+  act.waypoints = buildStreetPath(h.x, h.y, m.x, m.y);
+  document.getElementById("live-status").inner
