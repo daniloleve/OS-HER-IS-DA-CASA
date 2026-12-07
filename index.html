@@ -964,4 +964,1109 @@ function startMissionForSelectedHero(m) {
   clearHeroTaskState(act);
   act.queuedMission = m;
   act.waypoints = buildStreetPath(h.x, h.y, m.x, m.y);
-  document.getElementById("live-status").inner
+  document.getElementById("live-status").innerText = h.name + " indo para: " + m.title;
+}
+
+function startPlayWithDiana(heroKey) {
+  ensureDailyAndWeeklyRefresh(false);
+  var h = state[heroKey];
+  var act = activeTasks[heroKey];
+  clearHeroTaskState(act);
+  act.queuedPlayDiana = true;
+  act.waypoints = buildStreetPath(h.x, h.y, dianaDog.x, Math.min(-115, dianaDog.y + 38));
+  document.getElementById("live-status").innerText = h.name + " indo brincar com a cadelinha Diana!";
+}
+
+function startBlessingWithElder(heroKey, elderType) {
+  ensureDailyAndWeeklyRefresh(false);
+  var h = state[heroKey];
+  var act = activeTasks[heroKey];
+  var isCarlin = elderType === "carlin";
+  var elderName = isCarlin ? "Vovo Carlin" : "Vovo Maria";
+  var destX = isCarlin ? vovoCarlin.x : state.maria.x;
+  var destY = isCarlin ? (vovoCarlin.y - 36) : Math.min(-115, state.maria.y + 42);
+  clearHeroTaskState(act);
+  act.queuedBlessing = elderType;
+  act.waypoints = buildStreetPath(h.x, h.y, destX, destY);
+  document.getElementById("live-status").innerText = h.name + " indo pedir bencao ao/a " + elderName + " (+3 moedas 1x/dia)!";
+}
+
+function goToCinema(heroKey) {
+  var h = state[heroKey];
+  var act = activeTasks[heroKey];
+  clearHeroTaskState(act);
+  act.waypoints = buildStreetPath(h.x, h.y, cinemaSpot.x, cinemaSpot.y);
+  playCoinSound(659.25);
+  document.getElementById("live-status").innerText = h.name + " indo curtir uma sessao no Cineminha!";
+}
+
+function goToBluePark(heroKey) {
+  var h = state[heroKey];
+  var act = activeTasks[heroKey];
+  clearHeroTaskState(act);
+  act.waypoints = buildStreetPath(h.x, h.y, parkSpot.x, parkSpot.y);
+  playCoinSound(783.99);
+  document.getElementById("live-status").innerText = h.name + " indo brincar no Parque azul (balanco, gangorra e escorregador)!";
+}
+
+function handleTap(clientX, clientY) {
+  if (!canvas) return;
+  getAudioCtx();
+  var rect = canvas.getBoundingClientRect();
+  var sx = clientX - rect.left;
+  var sy = clientY - rect.top;
+
+  if (cinemaHitArea && Math.hypot(sx - cinemaHitArea.cx, sy - cinemaHitArea.cy) <= cinemaHitArea.rad) {
+    goToCinema(selectedHero);
+    return;
+  }
+  if (parkHitArea && Math.hypot(sx - parkHitArea.cx, sy - parkHitArea.cy) <= parkHitArea.rad) {
+    goToBluePark(selectedHero);
+    return;
+  }
+  if (vovoCarlinHitArea && Math.hypot(sx - vovoCarlinHitArea.cx, sy - vovoCarlinHitArea.cy) <= vovoCarlinHitArea.rad) {
+    startBlessingWithElder(selectedHero, "carlin");
+    return;
+  }
+  if (vovoMariaHitArea && Math.hypot(sx - vovoMariaHitArea.cx, sy - vovoMariaHitArea.cy) <= vovoMariaHitArea.rad) {
+    if (isChildKey(selectedHero) && !hasScoredBlessingToday(selectedHero, "maria")) {
+      startBlessingWithElder(selectedHero, "maria");
+      return;
+    }
+    selectHero("maria");
+    return;
+  }
+  if (dianaHitArea && Math.hypot(sx - dianaHitArea.cx, sy - dianaHitArea.cy) <= dianaHitArea.rad) {
+    startPlayWithDiana(selectedHero);
+    return;
+  }
+  for (var k = 0; k < MOVABLE_KEYS.length; k++) {
+    var key = MOVABLE_KEYS[k];
+    var charObj = state[key];
+    var headPt = project3D(charObj.x, charObj.y, 40);
+    if (Math.hypot(sx - headPt.x, sy - headPt.y) < 46 * headPt.scale) {
+      selectHero(key);
+      return;
+    }
+  }
+  for (var i = 0; i < missionHitAreas.length; i++) {
+    var area = missionHitAreas[i];
+    if (area.type === "bubble" && sx >= area.x1 && sx <= area.x2 && sy >= area.y1 && sy <= area.y2) {
+      startMissionForSelectedHero(area.mission);
+      return;
+    }
+    if (area.type === "spot" && Math.hypot(sx - area.cx, sy - area.cy) <= area.rad) {
+      startMissionForSelectedHero(area.mission);
+      return;
+    }
+  }
+  var h = state[selectedHero];
+  var act = activeTasks[selectedHero];
+  var wPt = screenToWorld(sx, sy);
+  clearHeroTaskState(act);
+  act.waypoints = buildStreetPath(h.x, h.y, Math.max(-1540, Math.min(1680, wPt.x)), Math.max(-480, Math.min(480, wPt.y)));
+}
+
+if (canvas) {
+  canvas.addEventListener("touchstart", function(e) {
+    if (e.touches && e.touches.length > 0) {
+      e.preventDefault();
+      handleTap(e.touches[0].clientX, e.touches[0].clientY);
+    }
+  }, { passive: false });
+  canvas.addEventListener("mousedown", function(e) {
+    handleTap(e.clientX, e.clientY);
+  });
+}
+
+function updateDianaDog(now, dtFactor) {
+  dianaDog.wagPhase += 0.35 * dtFactor;
+  if (now >= dianaDog.nextMoveAt) {
+    dianaDog.nextMoveAt = now + 2600 + (now % 1900);
+    dianaDog.targetX = Math.max(-135, Math.min(430, 265 + Math.sin(now / 1700) * 95));
+    dianaDog.targetY = Math.max(-335, Math.min(-145, -245 + Math.cos(now / 2100) * 55));
+  }
+  var dx = dianaDog.targetX - dianaDog.x;
+  var dy = dianaDog.targetY - dianaDog.y;
+  var dist = Math.hypot(dx, dy);
+  if (dist > 2.5) {
+    var sp = 2.0 * dtFactor;
+    dianaDog.x += (dx / dist) * sp;
+    dianaDog.y += (dy / dist) * sp;
+  }
+}
+
+function updateHero(heroKey, now, dtFactor) {
+  var h = state[heroKey];
+  var act = activeTasks[heroKey];
+  if (act.waypoints.length > 0) {
+    var nextPt = act.waypoints[0];
+    var dx = nextPt.x - h.x;
+    var dy = nextPt.y - h.y;
+    var dist = Math.hypot(dx, dy);
+    if (dist > 4.5) {
+      var step = (isChildKey(heroKey) ? 6.5 : 5.6) * dtFactor;
+      h.x += (dx / dist) * step;
+      h.y += (dy / dist) * step;
+      act.walkPhase += 0.25 * dtFactor;
+      if (now - act.lastStepSound > 240) { act.lastStepSound = now; playStepSound(heroKey === "rael"); }
+    } else {
+      h.x = nextPt.x; h.y = nextPt.y; act.waypoints.shift();
+      if (act.waypoints.length === 0) {
+        act.walkPhase = 0; saveState();
+        if (act.queuedPlayDiana) {
+          act.queuedPlayDiana = false; act.playingDiana = true; act.startTime = now; act.duration = DIANA_PLAY_DURATION; playCoinSound(784);
+        } else if (act.queuedBlessing) {
+          act.blessingTarget = act.queuedBlessing; act.queuedBlessing = null; act.startTime = now; act.duration = BLESSING_DURATION; playCoinSound(880);
+        } else if (act.queuedMission && !act.workingMission && isChildKey(heroKey) && !isMissionDoneToday(heroKey, act.queuedMission.id)) {
+          act.workingMission = act.queuedMission; act.queuedMission = null; act.startTime = now; act.duration = ACTION_DURATION; act.lastTick = now; act.earnedThisRun = 0;
+        }
+      }
+    }
+  } else {
+    act.walkPhase = 0;
+  }
+
+  if (act.blessingTarget && (now - act.startTime) >= act.duration) {
+    var targetType = act.blessingTarget;
+    act.blessingTarget = null;
+    var elderNameDone = targetType === "carlin" ? "Vovo Carlin" : "Vovo Maria";
+    var dateField = targetType === "carlin" ? "carlinBlessingDate" : "mariaBlessingDate";
+    var todayB = getTodayKey();
+    if (isChildKey(heroKey) && !hasScoredBlessingToday(heroKey, targetType)) {
+      h[dateField] = todayB; h.xp += 6;
+      spawnFlyingCoin(heroKey, h.x, h.y, 95, BLESSING_REWARD_COINS);
+      spawnConfetti(h.x, h.y, 65); playApplauseAndCheer();
+      state.pending.push({ uid: Date.now() + Math.random(), date: todayB, hero: heroKey, heroName: h.name, task: "[Bencao] Dar bencao ao/a " + elderNameDone + " (1x/dia)", coins: BLESSING_REWARD_COINS });
+      saveState(); updateHUD();
+      document.getElementById("live-status").innerText = elderNameDone + " abencoou " + h.name + "! +" + BLESSING_REWARD_COINS + " moedas!";
+    }
+    return;
+  }
+
+  if (act.playingDiana && (now - act.startTime) >= act.duration) {
+    act.playingDiana = false;
+    var today = getTodayKey();
+    if (isChildKey(heroKey) && !hasScoredDianaToday(heroKey)) {
+      h.dianaScoredDate = today; h.xp += 8;
+      spawnFlyingCoin(heroKey, h.x, h.y, 95, DIANA_REWARD_COINS);
+      spawnConfetti(dianaDog.x, dianaDog.y, 55); playApplauseAndCheer();
+      state.pending.push({ uid: Date.now() + Math.random(), date: today, hero: heroKey, heroName: h.name, task: "[Vovo Maria] Brincar com a cadelinha Diana (1x/dia)", coins: DIANA_REWARD_COINS });
+      saveState(); updateHUD();
+      document.getElementById("live-status").innerText = h.name + " brincou com a Diana e ganhou +" + DIANA_REWARD_COINS + " moedas!";
+    }
+    return;
+  }
+
+  if (act.workingMission && isChildKey(heroKey)) {
+    var m = act.workingMission;
+    if (isMissionDoneToday(heroKey, m.id)) { act.workingMission = null; return; }
+    var elapsed = now - act.startTime;
+    if (now - act.lastTick >= 5000 && elapsed < ACTION_DURATION) {
+      act.lastTick = now;
+      var chunk = Math.max(1, Math.floor(m.coins / 6));
+      act.earnedThisRun += chunk;
+      spawnFlyingCoin(heroKey, h.x, h.y, 100, chunk);
+      playCoinSound(1046.5);
+    }
+    if (elapsed >= ACTION_DURATION) {
+      var todayM = getTodayKey();
+      h.completedDates[m.id] = todayM;
+      if (h.completed.indexOf(m.id) === -1) h.completed.push(m.id);
+      var remaining = Math.max(1, m.coins - act.earnedThisRun);
+      spawnFlyingCoin(heroKey, h.x, h.y, 100, remaining);
+      spawnConfetti(h.x, h.y, 85); playApplauseAndCheer();
+      h.xp += m.xp;
+      state.pending.push({ uid: Date.now() + Math.random(), date: todayM, hero: heroKey, heroName: h.name, task: "[" + m.period + "] " + m.title, coins: m.coins });
+      act.workingMission = null;
+      saveState(); updateHUD();
+      document.getElementById("live-status").innerText = "PARABENS! " + h.name + " concluiu: " + m.title + " (+" + m.coins + " moedas)!";
+    }
+  }
+}
+
+function update() {
+  var now = Date.now();
+  if (now - lastDayCheck > 15000) { lastDayCheck = now; ensureDailyAndWeeklyRefresh(true); }
+  var rawDt = Math.min(50, Math.max(8, now - lastFrameTime));
+  lastFrameTime = now;
+  var dtFactor = rawDt / 16.67;
+
+  updateDianaDog(now, dtFactor);
+  for (var k = 0; k < MOVABLE_KEYS.length; k++) updateHero(MOVABLE_KEYS[k], now, dtFactor);
+
+  carX += 2.3 * dtFactor;
+  if (carX > 1780) carX = -1680;
+
+  var targetX = cameraMode === 0 ? state[selectedHero].x : 120;
+  var targetY = cameraMode === 0 ? state[selectedHero].y : 0;
+  var targetZoom = (cameraMode === 0 ? 1.15 : 0.52) * zoomLevel;
+
+  cam.x += (targetX - cam.x) * 0.08 * dtFactor;
+  cam.y += (targetY - cam.y) * 0.08 * dtFactor;
+  cam.zoom += (targetZoom - cam.zoom) * 0.08 * dtFactor;
+
+  for (var i = flyingCoins.length - 1; i >= 0; i--) {
+    var c = flyingCoins[i];
+    c.t += 0.032 * dtFactor;
+    if (c.t >= 1) {
+      state[c.heroKey].coins += c.val;
+      saveState(); updateHUD(); flyingCoins.splice(i, 1);
+    } else {
+      c.wx = c.sx + (c.dx - c.sx) * c.t;
+      c.wy = c.sy + (c.dy - c.sy) * c.t;
+      c.wz = c.sz + (c.dz - c.sz) * c.t + Math.sin(c.t * Math.PI) * 90;
+    }
+  }
+
+  for (var j = confetti.length - 1; j >= 0; j--) {
+    var p = confetti[j];
+    p.wx += p.vx * dtFactor; p.wy += p.vy * dtFactor; p.wz += p.vz * dtFactor;
+    p.vz -= 0.25 * dtFactor; p.life -= 0.018 * dtFactor;
+    if (p.life <= 0) confetti.splice(j, 1);
+  }
+}
+
+function drawHouseWallsCutaway(x1, y1, x2, y2, doorX, isTopSide, wallTop, wallFront, wallSide, trimCol) {
+  var hBack = 82, hFront = 24, doorHalf = 45;
+  if (isTopSide) {
+    drawBox3D(x1, y1, 0, x2, y1 + 12, hBack, wallTop, wallFront, wallSide, "#334155");
+    drawBox3D(x1, y1, 0, x1 + 12, y2, 50, wallTop, wallFront, wallSide, "#334155");
+    drawBox3D(x2 - 12, y1, 0, x2, y2, 50, wallTop, wallFront, wallSide, "#334155");
+    drawBox3D(x1, y2 - 12, 0, doorX - doorHalf, y2, hFront, wallTop, wallFront, wallSide, "#334155");
+    drawBox3D(doorX + doorHalf, y2 - 12, 0, x2, y2, hFront, wallTop, wallFront, wallSide, "#334155");
+    drawFloorQuad3D(doorX - 38, y2 - 14, doorX + 38, y2 + 14, trimCol, "#1e293b");
+  } else {
+    drawBox3D(x1, y1, 0, doorX - doorHalf, y1 + 12, 40, wallTop, wallFront, wallSide, "#334155");
+    drawBox3D(doorX + doorHalf, y1, 0, x2, y1 + 12, 40, wallTop, wallFront, wallSide, "#334155");
+    drawBox3D(x1, y1, 0, x1 + 12, y2, 40, wallTop, wallFront, wallSide, "#334155");
+    drawBox3D(x2 - 12, y1, 0, x2, y2, 40, wallTop, wallFront, wallSide, "#334155");
+    drawBox3D(x1, y2 - 12, 0, x2, y2, hFront, wallTop, wallFront, wallSide, "#334155");
+    drawFloorQuad3D(doorX - 38, y1 - 14, doorX + 38, y1 + 14, trimCol, "#1e293b");
+  }
+}
+
+function drawCinema3D(now) {
+  drawFloorQuad3D(1160, -520, 1720, -85, "#1e1b4b", "#6366f1");
+  drawHouseWallsCutaway(1160, -520, 1720, -85, 1440, true, "#312e81", "#1e1b4b", "#0f172a", "#f59e0b");
+
+  var pulse = 0.88 + Math.sin(now / 260) * 0.12;
+  drawBox3D(1300, -502, 18, 1580, -482, 74, "#f8fafc", "#38bdf8", "#1e293b", "#facc15");
+  var scrA = project3D(1312, -481, 24);
+  var scrB = project3D(1568, -481, 24);
+  var scrC = project3D(1568, -481, 68);
+  var scrD = project3D(1312, -481, 68);
+  if (ctx) {
+    ctx.save();
+    ctx.fillStyle = "rgba(56, 189, 248, " + (0.65 * pulse) + ")";
+    ctx.beginPath();
+    ctx.moveTo(scrA.x, scrA.y); ctx.lineTo(scrB.x, scrB.y);
+    ctx.lineTo(scrC.x, scrC.y); ctx.lineTo(scrD.x, scrD.y);
+    ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+
+  var rowYs = [-385, -310];
+  var seatXs = [1250, 1345, 1440, 1535, 1630];
+  for (var r = 0; r < rowYs.length; r++) {
+    for (var s = 0; s < seatXs.length; s++) {
+      var sx = seatXs[s];
+      var sy = rowYs[r];
+      drawBox3D(sx - 24, sy - 16, 0, sx + 24, sy + 16, 16, "#ef4444", "#dc2626", "#991b1b", "#450a0a");
+      drawBox3D(sx - 24, sy - 16, 16, sx + 24, sy - 4, 34, "#f87171", "#b91c1c", "#7f1d1d", "#450a0a");
+    }
+  }
+
+  var tagPt = project3D(1440, -290, 95);
+  var sc = tagPt.scale;
+  cinemaHitArea = { cx: tagPt.x, cy: tagPt.y, rad: 65 * sc };
+  ctx.save();
+  ctx.translate(tagPt.x, tagPt.y); ctx.scale(sc, sc);
+  ctx.fillStyle = "rgba(30, 27, 75, 0.96)";
+  fillRoundRect(ctx, -74, -19, 148, 38, 10);
+  ctx.strokeStyle = "#facc15"; ctx.lineWidth = 2.2;
+  strokeRoundRect(ctx, -74, -19, 148, 38, 10);
+  ctx.fillStyle = "#fde047"; ctx.font = "bold 12px 'Segoe UI', Arial";
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText("CINEMINHA (Ir)", 0, 0);
+  ctx.restore();
+}
+
+function drawBluePark3D(now) {
+  drawFloorQuad3D(1160, 105, 1720, 510, texPatterns.bluePark || "#0284c7", "#38bdf8");
+  drawFloorQuad3D(1168, 113, 1712, 502, "rgba(56, 189, 248, 0.14)", "#7dd3fc");
+
+  var swX1 = 1230, swX2 = 1350, swY = 235;
+  drawBox3D(swX1, swY - 6, 68, swX2, swY + 6, 74, "#facc15", "#eab308", "#ca8a04", "#713f12");
+  drawBox3D(swX1 - 4, swY - 12, 0, swX1 + 6, swY + 12, 74, "#ef4444", "#dc2626", "#991b1b", "#450a0a");
+  drawBox3D(swX2 - 6, swY - 12, 0, swX2 + 4, swY + 12, 74, "#ef4444", "#dc2626", "#991b1b", "#450a0a");
+
+  var swingOffset = Math.sin(now / 360) * 18;
+  var seatX = 1290 + swingOffset;
+  var seatZ = 22 - Math.abs(Math.sin(now / 360)) * 4;
+  drawBox3D(seatX - 18, swY - 10, seatZ, seatX + 18, swY + 10, seatZ + 5, "#22c55e", "#16a34a", "#15803d", "#052e16");
+  var topL = project3D(seatX - 14, swY, 68);
+  var botL = project3D(seatX - 14, swY, seatZ + 4);
+  var topR = project3D(seatX + 14, swY, 68);
+  var botR = project3D(seatX + 14, swY, seatZ + 4);
+  if (ctx) {
+    ctx.strokeStyle = "#f8fafc"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(topL.x, topL.y); ctx.lineTo(botL.x, botL.y); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(topR.x, topR.y); ctx.lineTo(botR.x, botR.y); ctx.stroke();
+  }
+
+  var ggX = 1465, ggY = 245;
+  drawBox3D(ggX - 10, ggY - 10, 0, ggX + 10, ggY + 10, 18, "#fb923c", "#ea580c", "#9a3412", "#431407");
+  var tilt = Math.sin(now / 450) * 11;
+  var pLeft = project3D(ggX - 58, ggY, 18 + tilt);
+  var pRight = project3D(ggX + 58, ggY, 18 - tilt);
+  var pLeftB = project3D(ggX - 58, ggY + 12, 18 + tilt);
+  var pRightB = project3D(ggX + 58, ggY + 12, 18 - tilt);
+  if (ctx) {
+    ctx.fillStyle = "#a855f7";
+    ctx.strokeStyle = "#581c87";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(pLeft.x, pLeft.y); ctx.lineTo(pRight.x, pRight.y);
+    ctx.lineTo(pRightB.x, pRightB.y); ctx.lineTo(pLeftB.x, pLeftB.y);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+  }
+  drawBox3D(ggX - 62, ggY - 4, 20 + tilt, ggX - 42, ggY + 14, 26 + tilt, "#facc15", "#eab308", "#ca8a04", "#713f12");
+  drawBox3D(ggX + 42, ggY - 4, 20 - tilt, ggX + 62, ggY + 14, 26 - tilt, "#facc15", "#eab308", "#ca8a04", "#713f12");
+
+  var slX = 1620, slY = 238;
+  drawBox3D(slX - 24, slY - 22, 0, slX + 24, slY + 22, 52, "#ec4899", "#db2777", "#9d174d", "#500724");
+  drawBox3D(slX - 38, slY - 16, 0, slX - 24, slY + 16, 16, "#facc15", "#eab308", "#ca8a04", "#713f12");
+  drawBox3D(slX - 38, slY - 16, 16, slX - 24, slY + 16, 34, "#facc15", "#eab308", "#ca8a04", "#713f12");
+  var rTopL = project3D(slX + 24, slY - 14, 48);
+  var rTopR = project3D(slX + 24, slY + 14, 48);
+  var rBotR = project3D(slX + 78, slY + 14, 4);
+  var rBotL = project3D(slX + 78, slY - 14, 4);
+  if (ctx) {
+    ctx.fillStyle = "#38bdf8";
+    ctx.strokeStyle = "#0369a1";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(rTopL.x, rTopL.y); ctx.lineTo(rTopR.x, rTopR.y);
+    ctx.lineTo(rBotR.x, rBotR.y); ctx.lineTo(rBotL.x, rBotL.y);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+  }
+
+  var tagPt = project3D(1440, 355, 85);
+  var sc = tagPt.scale;
+  parkHitArea = { cx: tagPt.x, cy: tagPt.y, rad: 75 * sc };
+  ctx.save();
+  ctx.translate(tagPt.x, tagPt.y); ctx.scale(sc, sc);
+  ctx.fillStyle = "rgba(12, 74, 110, 0.96)";
+  fillRoundRect(ctx, -82, -19, 164, 38, 10);
+  ctx.strokeStyle = "#7dd3fc"; ctx.lineWidth = 2.2;
+  strokeRoundRect(ctx, -82, -19, 164, 38, 10);
+  ctx.fillStyle = "#e0f2fe"; ctx.font = "bold 11.5px 'Segoe UI', Arial";
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText("PARQUE AZUL (Ir)", 0, 0);
+  ctx.restore();
+}
+
+function drawStreetWorld3D(now) {
+  drawBox3D(-1620, -560, -32, 1800, 560, 0, texPatterns.grass || "#15803d", "#166534", "#14532d", "#052e16");
+  drawBox3D(-1580, -85, 0, 1760, -30, 3, "#e2e8f0", "#cbd5e1", "#94a3b8", "#64748b");
+  drawBox3D(-1580, 50,  0, 1760, 105, 3, "#e2e8f0", "#cbd5e1", "#94a3b8", "#64748b");
+  drawFloorQuad3D(-1580, -30, 1760, 50, texPatterns.asphalt || "#1e293b", "#0f172a");
+
+  drawFloorQuad3D(-980, -520, -240, -85, texPatterns.wood || "#fef3c7", "#92400e");
+  drawHouseWallsCutaway(-980, -520, -240, -85, -610, true, "#f8fafc", "#cbd5e1", "#94a3b8", "#ec4899");
+
+  drawFloorQuad3D(-180, -520, 480, -85, texPatterns.tile || "#fae8ff", "#7e22ce");
+  drawHouseWallsCutaway(-180, -520, 480, -85, 150, true, "#f3e8ff", "#d8b4fe", "#a855f7", "#9333ea");
+
+  drawFloorQuad3D(540, -520, 1100, -85, texPatterns.tile || "#dbeafe", "#1d4ed8");
+  drawHouseWallsCutaway(540, -520, 1100, -85, 820, true, "#93c5fd", "#3b82f6", "#1d4ed8", "#1e40af");
+
+  drawCinema3D(now);
+
+  drawFloorQuad3D(-980, 105, -240, 510, texPatterns.wood || "#ffedd5", "#c2410c");
+  drawHouseWallsCutaway(-980, 105, -240, 510, -610, false, "#fed7aa", "#fb923c", "#ea580c", "#ea580c");
+
+  drawFloorQuad3D(-180, 105, 480, 510, texPatterns.tile || "#e0f2fe", "#0369a1");
+  drawHouseWallsCutaway(-180, 105, 480, 510, 150, false, "#bae6fd", "#38bdf8", "#0284c7", "#0284c7");
+  drawBox3D(-95, 395, 0, 130, 465, 24, "#3b82f6", "#2563eb", "#1d4ed8", "#1e3a8a");
+  drawBox3D(-55, 475, 14, 90, 488, 66, "#0f172a", "#1e293b", "#020617", "#38bdf8");
+
+  drawFloorQuad3D(540, 105, 1100, 510, texPatterns.wood || "#ede9fe", "#5b21b6");
+  drawHouseWallsCutaway(540, 105, 1100, 510, 820, false, "#ddd6fe", "#a78bfa", "#7c3aed", "#6d28d9");
+
+  drawBluePark3D(now);
+
+  drawBox3D(carX - 48, -10, 5, carX + 48, 28, 24, "#ef4444", "#dc2626", "#991b1b", "#450a0a");
+}
+
+function drawDetailedCharacter(opts) {
+  if (!ctx) return;
+  var sc = opts.scale;
+  var bob = opts.bob || 0;
+  var swing = opts.swing || 0;
+  ctx.save();
+  ctx.translate(opts.x, opts.y);
+  ctx.scale(sc, sc);
+
+  ctx.fillStyle = "rgba(0, 0, 0, 0.36)";
+  ctx.beginPath(); ctx.ellipse(0, 3, 22, 10, 0, 0, Math.PI * 2); ctx.fill();
+
+  if (opts.selected) {
+    ctx.strokeStyle = "#fde047"; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.ellipse(0, 3, 28, 13, 0, 0, Math.PI * 2); ctx.stroke();
+  }
+
+  ctx.lineWidth = 7.5; ctx.strokeStyle = opts.pants;
+  ctx.beginPath(); ctx.moveTo(-6, -14 + bob); ctx.lineTo(-7 - swing * 0.5, 2); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(6, -14 + bob); ctx.lineTo(7 + swing * 0.5, 2); ctx.stroke();
+
+  ctx.fillStyle = opts.shirt;
+  fillRoundRect(ctx, -13, -37 + bob, 26, 24, 7);
+
+  ctx.beginPath(); ctx.arc(0, -54 + bob, 19.5, 0, Math.PI * 2);
+  ctx.fillStyle = "#fed7aa"; ctx.fill();
+  ctx.lineWidth = 2.6; ctx.strokeStyle = opts.ringColor || "#475569"; ctx.stroke();
+
+  if (opts.photoImg) {
+    ctx.save();
+    ctx.beginPath(); ctx.arc(0, -54 + bob, 17.5, 0, Math.PI * 2); ctx.clip();
+    ctx.drawImage(opts.photoImg, -17.5, -71.5 + bob, 35, 35);
+    ctx.restore();
+  } else {
+    ctx.fillStyle = opts.hair;
+    ctx.beginPath(); ctx.arc(0, -57.5 + bob, 19, Math.PI, 0); ctx.fill();
+    ctx.fillStyle = "#0f172a";
+    ctx.beginPath(); ctx.arc(-6, -54 + bob, 2.2, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(6, -54 + bob, 2.2, 0, Math.PI * 2); ctx.fill();
+  }
+
+  ctx.font = "bold 11px 'Segoe UI', Arial";
+  var nw = Math.max(72, ctx.measureText(opts.name).width + 18);
+  ctx.fillStyle = "rgba(15,23,42,0.94)";
+  fillRoundRect(ctx, -nw * 0.5, -92 + bob, nw, 19, 6);
+  ctx.strokeStyle = opts.ringColor || "#64748b"; ctx.lineWidth = 1.6;
+  strokeRoundRect(ctx, -nw * 0.5, -92 + bob, nw, 19, 6);
+  ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText(opts.name, 0, -82.5 + bob);
+
+  if (opts.workingPct !== null && opts.workingPct !== undefined) {
+    ctx.fillStyle = "rgba(15,23,42,0.96)";
+    fillRoundRect(ctx, -46, -116, 92, 18, 8);
+    ctx.fillStyle = "#10b981";
+    fillRoundRect(ctx, -43, -113, 86 * opts.workingPct, 12, 6);
+    ctx.fillStyle = "#fff"; ctx.font = "bold 11px Arial";
+    ctx.fillText(opts.secsLeft + "s", 0, -107);
+  }
+  ctx.restore();
+}
+
+function drawMissionSpot3D(m, now) {
+  var activeChild = getActiveChildKey();
+  var doneForActive = isMissionDoneToday(activeChild, m.id);
+  var basePt = project3D(m.x, m.y, 1);
+  missionHitAreas.push({ type: "spot", mission: m, cx: basePt.x, cy: basePt.y, rad: 34 * basePt.scale });
+
+  ctx.save();
+  ctx.translate(basePt.x, basePt.y);
+  ctx.scale(basePt.scale, basePt.scale);
+  ctx.strokeStyle = doneForActive ? "#10b981" : "#facc15";
+  ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.ellipse(0, 0, 20, 10, 0, 0, Math.PI * 2); ctx.stroke();
+  ctx.restore();
+}
+
+function drawMissionBubble3D(m, now) {
+  var activeChild = getActiveChildKey();
+  var doneForActive = isMissionDoneToday(activeChild, m.id);
+  var cardPt = project3D(m.x, m.y, 82 + (doneForActive ? 0 : Math.sin(now / 300 + m.x) * 3));
+  var sc = cardPt.scale;
+  var bw = 132 * sc, bh = 40 * sc;
+  missionHitAreas.push({ type: "bubble", mission: m, x1: cardPt.x - bw * 0.5, y1: cardPt.y - bh * 0.5, x2: cardPt.x + bw * 0.5, y2: cardPt.y + bh * 0.5 });
+
+  ctx.save();
+  ctx.translate(cardPt.x, cardPt.y);
+  ctx.scale(sc, sc);
+  ctx.fillStyle = doneForActive ? "rgba(6, 78, 59, 0.95)" : "rgba(15, 23, 42, 0.95)";
+  fillRoundRect(ctx, -66, -20, 132, 40, 10);
+  ctx.strokeStyle = doneForActive ? "#10b981" : "#f59e0b";
+  ctx.lineWidth = 2.2;
+  strokeRoundRect(ctx, -66, -20, 132, 40, 10);
+  ctx.fillStyle = "#ffffff"; ctx.font = "bold 11px 'Segoe UI', Arial";
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText(m.short + (doneForActive ? " (OK)" : " $" + m.coins), 0, 0);
+  ctx.restore();
+}
+
+function drawDogPaw3D(x, y, h, tipWhite, angle) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angle || 0);
+  ctx.fillStyle = "#18181b";
+  fillRoundRect(ctx, -3.5, -h, 7, h, 3);
+  if (tipWhite) {
+    ctx.fillStyle = "#ffffff";
+    fillRoundRect(ctx, -3.6, -4.5, 7.2, 5.2, 2.5);
+  }
+  ctx.restore();
+}
+
+function drawDianaDog3D(now) {
+  var pt = project3D(dianaDog.x, dianaDog.y, 0);
+  var sc = pt.scale * 1.62;
+  var hop = Math.abs(Math.sin(dianaDog.wagPhase * 0.5)) * 4.5;
+  var stride = Math.sin(dianaDog.wagPhase * 0.65) * 3.8;
+  var tailAngle = -0.65 + Math.sin(dianaDog.wagPhase * 2.4) * 0.5;
+  var earAngle = 0.25 + Math.sin(dianaDog.wagPhase * 0.9) * 0.14;
+  var scoredToday = hasScoredDianaToday(getActiveChildKey());
+
+  dianaHitArea = {
+    cx: pt.x,
+    cy: pt.y - 18 * sc,
+    rad: 48 * sc
+  };
+
+  ctx.save();
+  ctx.translate(pt.x, pt.y);
+  ctx.scale(sc, sc);
+
+  ctx.fillStyle = "rgba(0, 0, 0, 0.38)";
+  ctx.beginPath(); ctx.ellipse(0, 3.5, 24, 10, 0, 0, Math.PI * 2); ctx.fill();
+
+  drawDogPaw3D(-11 - stride, 1 - hop * 0.4, 11, true, -stride * 0.05);
+  drawDogPaw3D(-5 + stride, 2 - hop * 0.4, 11, true, stride * 0.05);
+  drawDogPaw3D(7 + stride, 2 - hop * 0.4, 11, true, stride * 0.05);
+  drawDogPaw3D(13 - stride, 1 - hop * 0.4, 11, true, -stride * 0.05);
+
+  ctx.save();
+  ctx.translate(-16, -18 - hop);
+  ctx.rotate(tailAngle);
+  ctx.strokeStyle = "#18181b";
+  ctx.lineWidth = 5;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.quadraticCurveTo(-8, -8, -11, -15);
+  ctx.stroke();
+  ctx.strokeStyle = "#ffffff";
+  ctx.lineWidth = 4.6;
+  ctx.beginPath();
+  ctx.moveTo(-9, -11);
+  ctx.lineTo(-11.5, -16);
+  ctx.stroke();
+  ctx.restore();
+
+  ctx.fillStyle = "#18181b";
+  ctx.strokeStyle = "#09090b";
+  ctx.lineWidth = 1.4;
+  fillRoundRect(ctx, -17, -23 - hop, 32, 16, 8);
+  strokeRoundRect(ctx, -17, -23 - hop, 32, 16, 8);
+
+  ctx.fillStyle = "#ffffff";
+  ctx.beginPath();
+  ctx.ellipse(10, -16 - hop, 6.5, 7.5, -0.2, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = "#ef4444";
+  fillRoundRect(ctx, 8, -26 - hop, 8, 5, 2);
+  ctx.fillStyle = "#facc15";
+  ctx.beginPath();
+  ctx.arc(14, -20 - hop, 2.6, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.save();
+  ctx.translate(13, -30 - hop);
+
+  ctx.save();
+  ctx.translate(4, -7);
+  ctx.rotate(earAngle);
+  ctx.fillStyle = "#f8fafc";
+  ctx.strokeStyle = "#cbd5e1";
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.ellipse(2, 4, 4.5, 8.5, -0.25, 0, Math.PI * 2);
+  ctx.fill(); ctx.stroke();
+  ctx.restore();
+
+  ctx.fillStyle = "#18181b";
+  ctx.strokeStyle = "#09090b";
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.arc(0, 0, 12.5, 0, Math.PI * 2);
+  ctx.fill(); ctx.stroke();
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, -14, 15, 28);
+  ctx.clip();
+  ctx.fillStyle = "#ffffff";
+  ctx.beginPath();
+  ctx.arc(0, 0, 12.2, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  ctx.fillStyle = "#ffffff";
+  ctx.strokeStyle = "#cbd5e1";
+  ctx.lineWidth = 1.1;
+  fillRoundRect(ctx, 4, -2, 13, 9.5, 4.5);
+  strokeRoundRect(ctx, 4, -2, 13, 9.5, 4.5);
+
+  ctx.fillStyle = "#09090b";
+  ctx.beginPath();
+  ctx.ellipse(15.5, -0.5, 3.3, 2.3, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = "#fb7185";
+  fillRoundRect(ctx, 10, 6.5, 4.2, 4.5, 2);
+
+  ctx.strokeStyle = "#09090b";
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.arc(10.5, 4.5, 3.8, 0.1 * Math.PI, 0.85 * Math.PI);
+  ctx.stroke();
+
+  ctx.fillStyle = "#ffffff";
+  ctx.beginPath(); ctx.arc(-4.5, -2.5, 3.1, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#09090b";
+  ctx.beginPath(); ctx.arc(-4.2, -2.5, 1.7, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#ffffff";
+  ctx.beginPath(); ctx.arc(-4.8, -3.2, 0.7, 0, Math.PI * 2); ctx.fill();
+
+  ctx.fillStyle = "#ffffff";
+  ctx.beginPath(); ctx.arc(6.5, -2.5, 3.1, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#09090b";
+  ctx.beginPath(); ctx.arc(6.8, -2.5, 1.7, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#ffffff";
+  ctx.beginPath(); ctx.arc(6.2, -3.2, 0.7, 0, Math.PI * 2); ctx.fill();
+
+  ctx.save();
+  ctx.translate(-7, -6);
+  ctx.rotate(-earAngle);
+  ctx.fillStyle = "#18181b";
+  ctx.beginPath();
+  ctx.ellipse(-1, 4, 4.5, 8.5, 0.25, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  ctx.restore();
+
+  var bobTag = -56 - hop + Math.sin(now / 280) * 2;
+  ctx.font = "bold 10.5px 'Segoe UI', Arial";
+  var tagText = scoredToday ? "Diana (OK hoje)" : "Diana (+$5)";
+  var tw = Math.max(76, ctx.measureText(tagText).width + 16);
+  ctx.fillStyle = "rgba(15, 23, 42, 0.94)";
+  fillRoundRect(ctx, -tw * 0.5, bobTag - 9, tw, 18, 6);
+  ctx.strokeStyle = scoredToday ? "#10b981" : "#f59e0b";
+  ctx.lineWidth = 1.6;
+  strokeRoundRect(ctx, -tw * 0.5, bobTag - 9, tw, 18, 6);
+  ctx.fillStyle = scoredToday ? "#34d399" : "#fde047";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(tagText, 0, bobTag);
+
+  ctx.restore();
+}
+
+function drawVovoCarlin3D(now) {
+  var pt = project3D(vovoCarlin.x, vovoCarlin.y, 0);
+  var scoredToday = hasScoredBlessingToday(getActiveChildKey(), "carlin");
+  vovoCarlinHitArea = { cx: pt.x, cy: pt.y - 55 * pt.scale, rad: 65 * pt.scale };
+  drawDetailedCharacter({
+    x: pt.x, y: pt.y, scale: pt.scale * 1.7,
+    bob: Math.sin(now / 520) * 1.2, swing: 0,
+    name: vovoCarlin.name + (scoredToday ? " (OK)" : " (+$3)"),
+    shirt: vovoCarlin.shirt, pants: vovoCarlin.pants, hair: vovoCarlin.hair,
+    ringColor: scoredToday ? "#10b981" : "#22c55e",
+    now: now
+  });
+}
+
+var CHARACTER_APPEARANCE = {
+  dandara: { bodyScale: 1.66, shirt: "#ec4899", pants: "#334155", hair: "#78350f" },
+  rael:    { bodyScale: 1.50, shirt: "#3b82f6", pants: "#1e3a8a", hair: "#451a03" },
+  danilo:  { bodyScale: 1.82, shirt: "#0284c7", pants: "#1e293b", hair: "#1e293b" },
+  luciana: { bodyScale: 1.78, shirt: "#db2777", pants: "#334155", hair: "#78350f" },
+  maria:   { bodyScale: 1.74, shirt: "#9333ea", pants: "#4c1d95", hair: "#e2e8f0" }
+};
+
+function drawHero3D(heroKey, now) {
+  var h = state[heroKey];
+  var act = activeTasks[heroKey];
+  var app = CHARACTER_APPEARANCE[heroKey] || CHARACTER_APPEARANCE.dandara;
+  var isWalking = act.waypoints.length > 0;
+  var isWorking = !!act.workingMission || !!act.playingDiana || !!act.blessingTarget;
+  var bounceZ = isWalking ? Math.abs(Math.sin(act.walkPhase)) * 6 : 0;
+  var basePt = project3D(h.x, h.y, bounceZ);
+
+  var pct = null, secsLeft = 0;
+  if (isWorking) {
+    var dur = (act.playingDiana || act.blessingTarget) ? act.duration : ACTION_DURATION;
+    var elapsed = Math.min(dur, now - act.startTime);
+    pct = elapsed / dur;
+    secsLeft = Math.ceil((dur - elapsed) / 1000);
+  }
+
+  var displayName = h.name;
+  if (heroKey === "maria") {
+    var mScored = hasScoredBlessingToday(getActiveChildKey(), "maria");
+    displayName = h.name + (mScored ? " (OK)" : " (+$3)");
+    var heroPt = project3D(h.x, h.y, 0);
+    vovoMariaHitArea = { cx: heroPt.x, cy: heroPt.y - 55 * heroPt.scale, rad: 65 * heroPt.scale };
+  }
+
+  drawDetailedCharacter({
+    x: basePt.x, y: basePt.y, scale: basePt.scale * app.bodyScale,
+    bob: 0, swing: isWalking ? Math.sin(act.walkPhase) * 10 : 0,
+    name: displayName, shirt: app.shirt, pants: app.pants, hair: app.hair,
+    ringColor: h.color,
+    photoImg: (h.photo && loadedImages[heroKey]) ? loadedImages[heroKey] : null,
+    selected: selectedHero === heroKey,
+    workingPct: pct, secsLeft: secsLeft, now: now
+  });
+}
+
+function draw() {
+  if (!ctx) return;
+  var now = Date.now();
+  var sz = getViewportSize();
+  var bgGrad = ctx.createLinearGradient(0, 0, 0, sz.vh);
+  bgGrad.addColorStop(0, "#0284c7");
+  bgGrad.addColorStop(0.45, "#0c4a6e");
+  bgGrad.addColorStop(1, "#090d16");
+  ctx.fillStyle = bgGrad;
+  ctx.fillRect(0, 0, sz.vw, sz.vh);
+
+  drawStreetWorld3D(now);
+  missionHitAreas = [];
+
+  for (var mIdx = 0; mIdx < missions.length; mIdx++) drawMissionSpot3D(missions[mIdx], now);
+
+  var renderables = [];
+  for (var i = 0; i < missions.length; i++) renderables.push({ type: "bubble", y: missions[i].y, data: missions[i] });
+  renderables.push({ type: "diana", y: dianaDog.y });
+  renderables.push({ type: "carlin", y: vovoCarlin.y });
+  for (var k = 0; k < MOVABLE_KEYS.length; k++) renderables.push({ type: "hero", y: state[MOVABLE_KEYS[k]].y, key: MOVABLE_KEYS[k] });
+  renderables.sort(function(a, b) { return a.y - b.y; });
+
+  for (var r = 0; r < renderables.length; r++) {
+    var item = renderables[r];
+    if (item.type === "bubble") drawMissionBubble3D(item.data, now);
+    else if (item.type === "diana") drawDianaDog3D(now);
+    else if (item.type === "carlin") drawVovoCarlin3D(now);
+    else drawHero3D(item.key, now);
+  }
+
+  for (var cIdx = 0; cIdx < flyingCoins.length; cIdx++) {
+    var c = flyingCoins[cIdx];
+    var cp = project3D(c.wx, c.wy, c.wz);
+    ctx.fillStyle = "#fbbf24"; ctx.beginPath(); ctx.arc(cp.x, cp.y, Math.max(12, 18 * cp.scale), 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#000"; ctx.font = "bold 12px Arial"; ctx.textAlign = "center"; ctx.fillText("+" + c.val, cp.x, cp.y + 4);
+  }
+}
+
+function loop() {
+  try {
+    update();
+    draw();
+  } catch (e) {
+    var dbg = document.getElementById("debug-status");
+    if (dbg) dbg.innerText = "Loop err: " + e.message;
+  }
+  requestAnimationFrame(loop);
+}
+
+function selectHero(heroKey) {
+  selectedHero = heroKey;
+  for (var k = 0; k < MOVABLE_KEYS.length; k++) {
+    var key = MOVABLE_KEYS[k];
+    var cardEl = document.getElementById("card-" + key);
+    if (cardEl) cardEl.className = "hero-card" + (heroKey === key ? (" selected-" + key) : "");
+  }
+  updateHUD();
+  document.getElementById("live-status").innerText = state[heroKey].name + " selecionado(a).";
+  if (document.getElementById("shop-modal").className.indexOf("open") > -1) openShop();
+  if (document.getElementById("checklist-modal").className.indexOf("open") > -1) openChecklist();
+}
+
+function updateHudMiniAvatars() {
+  var initials = { dandara: "D", rael: "R", danilo: "P", luciana: "M", maria: "V" };
+  for (var k = 0; k < MOVABLE_KEYS.length; k++) {
+    var key = MOVABLE_KEYS[k];
+    var el = document.getElementById("mini-photo-" + key);
+    if (!el) continue;
+    var photoUrl = state[key] && state[key].photo;
+    el.innerHTML = photoUrl
+      ? '<img src="' + photoUrl + '" style="width:100%;height:100%;border-radius:50%;object-fit:cover;display:block">'
+      : (initials[key] || "?");
+  }
+}
+
+function updateHUD() {
+  document.getElementById("d-coins").innerText = state.dandara.coins;
+  document.getElementById("d-lvl").innerText = Math.floor(state.dandara.xp / 100) + 1;
+  document.getElementById("r-coins").innerText = state.rael.coins;
+  document.getElementById("r-lvl").innerText = Math.floor(state.rael.xp / 100) + 1;
+
+  var activeChild = getActiveChildKey();
+  var totalForHero = 0, doneForHero = 0;
+  for (var i = 0; i < missions.length; i++) {
+    if (!missions[i].onlyHero || missions[i].onlyHero === activeChild) {
+      totalForHero++;
+      if (isMissionDoneToday(activeChild, missions[i].id)) doneForHero++;
+    }
+  }
+  var progEl = document.getElementById("prog-label");
+  if (progEl) progEl.innerText = doneForHero + "/" + totalForHero;
+
+  var admD = document.getElementById("adm-d-coins");
+  var admR = document.getElementById("adm-r-coins");
+  if (admD) admD.innerText = state.dandara.coins;
+  if (admR) admR.innerText = state.rael.coins;
+
+  var wkEl = document.getElementById("adm-week-label");
+  if (wkEl && state.lastWeekStart) {
+    var parts = state.lastWeekStart.split("-");
+    wkEl.innerText = parts.length === 3 ? (parts[2] + "/" + parts[1] + "/" + parts[0]) : state.lastWeekStart;
+  }
+  updateHudMiniAvatars();
+}
+
+function openChecklist() {
+  ensureDailyAndWeeklyRefresh(false);
+  var activeChild = getActiveChildKey();
+  var h = state[activeChild];
+  document.getElementById("chk-hero-label").innerText = h.name;
+
+  var carlinScored = hasScoredBlessingToday(activeChild, "carlin");
+  var mariaScored = hasScoredBlessingToday(activeChild, "maria");
+  var dianaScored = hasScoredDianaToday(activeChild);
+
+  var html =
+    '<div class="shop-item" style="border-color:#38bdf8">' +
+      '<div><b>Ir ao Parque Azul</b><div style="color:#cbd5e1;font-size:12px">Balanco, gangorra e escorregador</div></div>' +
+      '<button class="buy-btn" onclick="closeModals(); goToBluePark(\'' + activeChild + '\')">Ir ao Parque</button>' +
+    '</div>' +
+    '<div class="shop-item" style="border-color:#818cf8">' +
+      '<div><b>Ir ao Cineminha</b><div style="color:#cbd5e1;font-size:12px">Sala de cinema com telao e poltronas</div></div>' +
+      '<button class="buy-btn" onclick="closeModals(); goToCinema(\'' + activeChild + '\')">Ir ao Cinema</button>' +
+    '</div>' +
+    '<div class="shop-item" style="border-color:#22c55e">' +
+      '<div><b>Dar bencao ao Vovo Carlin</b><div style="color:#cbd5e1;font-size:12px">Sala de TV — +3 moedas 1x/dia</div></div>' +
+      (carlinScored ? '<span class="done-badge">Bencao OK</span>' : '<button class="buy-btn" onclick="closeModals(); startBlessingWithElder(\'' + activeChild + '\', \'carlin\')">Pedir (+$3)</button>') +
+    '</div>' +
+    '<div class="shop-item" style="border-color:#c084fc">' +
+      '<div><b>Dar bencao a Vovo Maria</b><div style="color:#cbd5e1;font-size:12px">Casa da Vovo Maria — +3 moedas 1x/dia</div></div>' +
+      (mariaScored ? '<span class="done-badge">Bencao OK</span>' : '<button class="buy-btn" onclick="closeModals(); startBlessingWithElder(\'' + activeChild + '\', \'maria\')">Pedir (+$3)</button>') +
+    '</div>' +
+    '<div class="shop-item" style="border-color:#a855f7">' +
+      '<div><b>Brincar com a Diana</b><div style="color:#cbd5e1;font-size:12px">Casa da Vovo Maria — +5 moedas 1x/dia</div></div>' +
+      '<button class="buy-btn" onclick="closeModals(); startPlayWithDiana(\'' + activeChild + '\')">' + (dianaScored ? 'Brincar (0$)' : 'Brincar (+$5)') + '</button>' +
+    '</div>';
+
+  for (var i = 0; i < missions.length; i++) {
+    var m = missions[i];
+    if (m.onlyHero && m.onlyHero !== activeChild) continue;
+    var isDone = isMissionDoneToday(activeChild, m.id);
+    html += '<div class="shop-item"><div><b>' + m.title + '</b><div style="color:#94a3b8;font-size:12px">' + m.period + ' — ' + m.zone + '</div></div>' +
+            (isDone ? '<span class="done-badge">Feita hoje</span>' : '<button class="buy-btn" onclick="goMissionFromList(\'' + m.id + '\')">Ir ($' + m.coins + ')</button>') +
+            '</div>';
+  }
+  document.getElementById("checklist-body").innerHTML = html;
+  document.getElementById("checklist-modal").className = "modal open";
+}
+
+function goMissionFromList(missionId) {
+  closeModals();
+  if (!isChildKey(selectedHero)) selectHero("dandara");
+  for (var i = 0; i < missions.length; i++) {
+    if (missions[i].id === missionId) { startMissionForSelectedHero(missions[i]); break; }
+  }
+}
+
+function applyPhotoDataUrl(heroKey, dataUrl) {
+  if (!state[heroKey]) return;
+  var photosMap = loadSavedPhotosMap();
+  if (!dataUrl) {
+    state[heroKey].photo = null;
+    delete loadedImages[heroKey];
+    delete photosMap[heroKey];
+    savePhotosMap(photosMap);
+    saveState();
+    updateHudMiniAvatars();
+    return;
+  }
+  state[heroKey].photo = dataUrl;
+  photosMap[heroKey] = dataUrl;
+  savePhotosMap(photosMap);
+  var img = new Image();
+  img.onload = function() { loadedImages[heroKey] = img; updateHudMiniAvatars(); };
+  img.src = dataUrl;
+}
+
+function hydrateSavedPhotos() {
+  var photosMap = loadSavedPhotosMap();
+  for (var k = 0; k < MOVABLE_KEYS.length; k++) {
+    var key = MOVABLE_KEYS[k];
+    var src = (state[key] && state[key].photo) || photosMap[key];
+    if (src) applyPhotoDataUrl(key, src);
+  }
+}
+
+function openPhotosModal() {
+  renderPhotosModal();
+  document.getElementById("photos-modal").className = "modal open";
+}
+
+function renderPhotosModal() {
+  var grid = document.getElementById("photos-grid");
+  if (!grid) return;
+  var initials = { dandara: "D", rael: "R", danilo: "P", luciana: "M", maria: "V" };
+  var html = "";
+  for (var k = 0; k < MOVABLE_KEYS.length; k++) {
+    var key = MOVABLE_KEYS[k];
+    var h = state[key];
+    var previewHtml = h.photo
+      ? '<img src="' + h.photo + '" class="photo-preview" style="border-color:' + h.color + '">'
+      : '<div class="photo-preview" style="border-color:' + h.color + '">' + initials[key] + '</div>';
+    html += '<div class="photo-card" style="border-color:' + h.color + '">' +
+              previewHtml +
+              '<div style="font-weight:bold;font-size:14px">' + h.name + '</div>' +
+              '<label class="buy-btn" style="font-size:12.5px;padding:7px 11px;cursor:pointer">' +
+                (h.photo ? "Atualizar Foto" : "Colocar Foto") +
+                '<input type="file" accept="image/*" style="display:none" onchange="uploadPhotoForHero(event, \'' + key + '\')">' +
+              '</label>' +
+            '</div>';
+  }
+  grid.innerHTML = html;
+}
+
+function uploadPhotoForHero(e, heroTarget) {
+  var file = e.target.files && e.target.files[0];
+  if (!file || !state[heroTarget]) return;
+  var reader = new FileReader();
+  reader.onload = function(ev) {
+    applyPhotoDataUrl(heroTarget, ev.target.result);
+    saveState();
+    renderPhotosModal();
+  };
+  reader.readAsDataURL(file);
+  e.target.value = "";
+}
+
+function openShop() {
+  var activeChild = getActiveChildKey();
+  var h = state[activeChild];
+  document.getElementById("shop-hero-label").innerText = h.name;
+  var html = "";
+  for (var i = 0; i < state.rewards.length; i++) {
+    var r = state.rewards[i];
+    var dis = h.coins < r.cost ? "disabled" : "";
+    html += '<div class="shop-item"><div><b>' + r.title + '</b><div style="color:#fbbf24">$ ' + r.cost + '</div></div>' +
+            '<button class="buy-btn" ' + dis + ' onclick="buyReward(' + r.id + ')">Resgatar</button></div>';
+  }
+  document.getElementById("shop-list").innerHTML = html;
+  document.getElementById("shop-modal").className = "modal open";
+}
+
+function buyReward(id) {
+  var activeChild = getActiveChildKey();
+  var h = state[activeChild];
+  for (var i = 0; i < state.rewards.length; i++) {
+    if (state.rewards[i].id === id && h.coins >= state.rewards[i].cost) {
+      h.coins -= state.rewards[i].cost;
+      saveState(); updateHUD(); openShop(); playApplauseAndCheer();
+      break;
+    }
+  }
+}
+
+function quickResetDay() {
+  state.dandara.completed = []; state.dandara.completedDates = {}; state.dandara.dianaScoredDate = null; state.dandara.mariaBlessingDate = null; state.dandara.carlinBlessingDate = null;
+  state.rael.completed = []; state.rael.completedDates = {}; state.rael.dianaScoredDate = null; state.rael.mariaBlessingDate = null; state.rael.carlinBlessingDate = null;
+  state.lastResetDate = getTodayKey();
+  saveState(); updateHUD();
+  document.getElementById("live-status").innerText = "Novo dia iniciado! Tarefas e bencaos renovadas.";
+}
+
+function openParents() {
+  document.getElementById("pin-screen").style.display = "block";
+  document.getElementById("admin-screen").style.display = "none";
+  document.getElementById("pin-input").value = "";
+  document.getElementById("parents-modal").className = "modal open";
+}
+
+function checkPin() {
+  if (document.getElementById("pin-input").value === PIN_CODE) {
+    document.getElementById("pin-screen").style.display = "none";
+    document.getElementById("admin-screen").style.display = "block";
+    updateHUD(); renderPending();
+  } else {
+    alert("Senha incorreta!");
+  }
+}
+
+function adjustBalance(sign) {
+  var heroKey = document.getElementById("adj-hero").value;
+  var amt = Math.max(1, parseInt(document.getElementById("adj-amount").value, 10) || 0);
+  var reason = (document.getElementById("adj-reason").value || "").trim();
+  state[heroKey].coins = Math.max(0, state[heroKey].coins + amt * sign);
+  state.pending.unshift({
+    uid: Date.now() + Math.random(),
+    hero: heroKey,
+    heroName: state[heroKey].name,
+    task: (sign > 0 ? "[Bonus +" : "[Desconto -") + amt + "] " + (reason || "Ajuste dos pais"),
+    coins: amt,
+    isAdjustment: true
+  });
+  saveState(); updateHUD(); renderPending();
+  document.getElementById("adj-reason").value = "";
+}
+
+function renderPending() {
+  var div = document.getElementById("pending-list");
+  if (!state.pending.length) {
+    div.innerHTML = "<p style='font-size:14px;color:#94a3b8'>Nenhum registro no historico.</p>";
+    return;
+  }
+  var html = "";
+  for (var i = 0; i < state.pending.length; i++) {
+    var p = state.pending[i];
+    html += '<div class="pending-item"><div><b>' + p.heroName + ':</b> ' + p.task + '</div>' +
+            '<button class="close-btn" style="border-radius:10px" onclick="removeLog(' + p.uid + ')">X</button></div>';
+  }
+  div.innerHTML = html;
+}
+
+function removeLog(uid) {
+  for (var i = 0; i < state.pending.length; i++) {
+    if (state.pending[i].uid === uid) { state.pending.splice(i, 1); saveState(); renderPending(); break; }
+  }
+}
+
+function resetDayFromParents() {
+  quickResetDay();
+  closeModals();
+}
+
+function resetWeekFromParents() {
+  state.dandara.coins = 0; state.dandara.xp = 0; state.dandara.completed = []; state.dandara.completedDates = {}; state.dandara.dianaScoredDate = null; state.dandara.mariaBlessingDate = null; state.dandara.carlinBlessingDate = null;
+  state.rael.coins = 0; state.rael.xp = 0; state.rael.completed = []; state.rael.completedDates = {}; state.rael.dianaScoredDate = null; state.rael.mariaBlessingDate = null; state.rael.carlinBlessingDate = null;
+  state.pending = []; state.lastResetDate = getTodayKey(); state.lastWeekStart = getWeekStartKey();
+  saveState(); updateHUD(); closeModals();
+}
+
+function closeModals() {
+  var modals = document.querySelectorAll(".modal");
+  for (var i = 0; i < modals.length; i++) modals[i].className = "modal";
+}
+
+createProceduralTextures();
+hydrateSavedPhotos();
+ensureDailyAndWeeklyRefresh(false);
+resizeCanvas();
+setTimeout(resizeCanvas, 200);
+updateHUD();
+loop();
+</script>
+</body>
+</html>
