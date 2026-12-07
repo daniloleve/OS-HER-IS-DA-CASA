@@ -6,18 +6,18 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>Vila dos Herois 3D HD - Rotina Completa v6</title>
+<title>Vila dos Herois 3D HD - Rotina Completa v6.1</title>
 <style>
   * { box-sizing: border-box; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
   html, body {
     margin: 0; padding: 0; background: #070b14; color: #f8fafc;
     font-family: 'Segoe UI', Roboto, Arial, Helvetica, sans-serif;
-    width: 100%; height: 100dvh; overflow: hidden;
+    width: 100%; height: 100%; height: 100dvh; overflow: hidden;
     position: fixed; inset: 0;
   }
   .app-shell {
     display: flex; flex-direction: column;
-    width: 100%; height: 100dvh;
+    width: 100%; height: 100%; height: 100dvh;
     padding-left: env(safe-area-inset-left, 0px);
     padding-right: env(safe-area-inset-right, 0px);
     padding-top: env(safe-area-inset-top, 0px);
@@ -53,7 +53,7 @@
   .game-wrapper {
     flex: 1; position: relative; display: flex; align-items: center;
     justify-content: center; background: #090d16; overflow: hidden;
-    min-height: 0; width: 100%;
+    min-height: 120px; width: 100%; height: 100%;
   }
   canvas {
     width: 100%; height: 100%; display: block; touch-action: none; cursor: pointer;
@@ -147,7 +147,7 @@
 
   <div class="status-bar" id="bottom-bar">
     <div id="live-status">Toque no ponto brilhante, no balao ou em "Rotina" para ir ate a tarefa!</div>
-    <div id="debug-status" style="color:#fde047; white-space:nowrap">Vila 3D Ampliada</div>
+    <div id="debug-status" style="color:#fde047; white-space:nowrap">Vila 3D v6.1</div>
   </div>
 </div>
 
@@ -233,55 +233,65 @@ var cam = { x: -640, y: -220, zoom: 1.15 };
 var texPatterns = {};
 
 function createProceduralTextures() {
-  var gCan = document.createElement("canvas");
-  gCan.width = 96; gCan.height = 96;
-  var gCtx = gCan.getContext("2d");
-  gCtx.fillStyle = "#166534";
-  gCtx.fillRect(0, 0, 96, 96);
-  for (var i = 0; i < 180; i++) {
-    gCtx.fillStyle = (i % 3 === 0) ? "#22c55e" : ((i % 2 === 0) ? "#15803d" : "#14532d");
-    gCtx.fillRect((i * 37) % 94, (i * 53) % 94, 2, 4);
-  }
-  texPatterns.grass = ctx.createPattern(gCan, "repeat");
+  try {
+    var gCan = document.createElement("canvas");
+    gCan.width = 96; gCan.height = 96;
+    var gCtx = gCan.getContext("2d");
+    gCtx.fillStyle = "#166534";
+    gCtx.fillRect(0, 0, 96, 96);
+    for (var i = 0; i < 180; i++) {
+      gCtx.fillStyle = (i % 3 === 0) ? "#22c55e" : ((i % 2 === 0) ? "#15803d" : "#14532d");
+      gCtx.fillRect((i * 37) % 94, (i * 53) % 94, 2, 4);
+    }
+    texPatterns.grass = ctx.createPattern(gCan, "repeat");
 
-  var aCan = document.createElement("canvas");
-  aCan.width = 64; aCan.height = 64;
-  var aCtx = aCan.getContext("2d");
-  aCtx.fillStyle = "#1e293b";
-  aCtx.fillRect(0, 0, 64, 64);
-  for (var j = 0; j < 220; j++) {
-    aCtx.fillStyle = (j % 2 === 0) ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.22)";
-    aCtx.fillRect((j * 29) % 63, (j * 43) % 63, 2, 2);
-  }
-  texPatterns.asphalt = ctx.createPattern(aCan, "repeat");
+    var aCan = document.createElement("canvas");
+    aCan.width = 64; aCan.height = 64;
+    var aCtx = aCan.getContext("2d");
+    aCtx.fillStyle = "#1e293b";
+    aCtx.fillRect(0, 0, 64, 64);
+    for (var j = 0; j < 220; j++) {
+      aCtx.fillStyle = (j % 2 === 0) ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.22)";
+      aCtx.fillRect((j * 29) % 63, (j * 43) % 63, 2, 2);
+    }
+    texPatterns.asphalt = ctx.createPattern(aCan, "repeat");
 
-  var wCan = document.createElement("canvas");
-  wCan.width = 80; wCan.height = 40;
-  var wCtx = wCan.getContext("2d");
-  wCtx.fillStyle = "#d97706";
-  wCtx.fillRect(0, 0, 80, 40);
-  wCtx.fillStyle = "#f59e0b";
-  wCtx.fillRect(0, 1, 80, 18);
-  wCtx.fillStyle = "#b45309";
-  wCtx.fillRect(0, 21, 80, 18);
-  wCtx.fillStyle = "rgba(69,26,3,0.35)";
-  wCtx.fillRect(0, 19, 80, 2);
-  wCtx.fillRect(40, 0, 2, 20);
-  wCtx.fillRect(15, 20, 2, 20);
-  texPatterns.wood = ctx.createPattern(wCan, "repeat");
+    var wCan = document.createElement("canvas");
+    wCan.width = 80; wCan.height = 40;
+    var wCtx = wCan.getContext("2d");
+    wCtx.fillStyle = "#d97706";
+    wCtx.fillRect(0, 0, 80, 40);
+    wCtx.fillStyle = "#f59e0b";
+    wCtx.fillRect(0, 1, 80, 18);
+    wCtx.fillStyle = "#b45309";
+    wCtx.fillRect(0, 21, 80, 18);
+    wCtx.fillStyle = "rgba(69,26,3,0.35)";
+    wCtx.fillRect(0, 19, 80, 2);
+    wCtx.fillRect(40, 0, 2, 20);
+    wCtx.fillRect(15, 20, 2, 20);
+    texPatterns.wood = ctx.createPattern(wCan, "repeat");
 
-  var tCan = document.createElement("canvas");
-  tCan.width = 48; tCan.height = 48;
-  var tCtx = tCan.getContext("2d");
-  tCtx.fillStyle = "#f8fafc";
-  tCtx.fillRect(0, 0, 48, 48);
-  tCtx.fillStyle = "#e2e8f0";
-  tCtx.fillRect(0, 0, 24, 24);
-  tCtx.fillRect(24, 24, 24, 24);
-  tCtx.strokeStyle = "rgba(148,163,184,0.35)";
-  tCtx.lineWidth = 1;
-  tCtx.strokeRect(0, 0, 48, 48);
-  texPatterns.tile = ctx.createPattern(tCan, "repeat");
+    var tCan = document.createElement("canvas");
+    tCan.width = 48; tCan.height = 48;
+    var tCtx = tCan.getContext("2d");
+    tCtx.fillStyle = "#f8fafc";
+    tCtx.fillRect(0, 0, 48, 48);
+    tCtx.fillStyle = "#e2e8f0";
+    tCtx.fillRect(0, 0, 24, 24);
+    tCtx.fillRect(24, 24, 24, 24);
+    tCtx.strokeStyle = "rgba(148,163,184,0.35)";
+    tCtx.lineWidth = 1;
+    tCtx.strokeRect(0, 0, 48, 48);
+    texPatterns.tile = ctx.createPattern(tCan, "repeat");
+  } catch (e) {}
+}
+
+function getViewportSize() {
+  var wrap = document.getElementById("game-wrap");
+  var rect = wrap ? wrap.getBoundingClientRect() : null;
+  var vw = (rect && rect.width > 10) ? rect.width : (window.innerWidth || 800);
+  var vh = (rect && rect.height > 10) ? rect.height : Math.max(200, (window.innerHeight || 500) - 72);
+  return { vw: vw, vh: vh };
 }
 
 function enterFullscreenLandscape() {
@@ -325,13 +335,10 @@ document.addEventListener("fullscreenchange", updateFullscreenButton);
 document.addEventListener("webkitfullscreenchange", updateFullscreenButton);
 
 function resizeCanvas() {
-  var wrap = document.getElementById("game-wrap");
-  if (!wrap) return;
-  var w = wrap.clientWidth || window.innerWidth;
-  var h = wrap.clientHeight || (window.innerHeight - 72);
+  var sz = getViewportSize();
   var dpr = Math.min(window.devicePixelRatio || 1, 3);
-  canvas.width = Math.floor(w * dpr);
-  canvas.height = Math.floor(h * dpr);
+  canvas.width = Math.max(100, Math.floor(sz.vw * dpr));
+  canvas.height = Math.max(100, Math.floor(sz.vh * dpr));
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = "high";
@@ -361,32 +368,27 @@ function cycleZoom() {
 }
 
 function project3D(wx, wy, wz) {
-  var wrap = document.getElementById("game-wrap");
-  var vw = (wrap && wrap.clientWidth) ? wrap.clientWidth : window.innerWidth;
-  var vh = (wrap && wrap.clientHeight) ? wrap.clientHeight : (window.innerHeight - 72);
-
+  var sz = getViewportSize();
   var rx = (wx - cam.x);
   var ry = (wy - cam.y);
-  var baseScale = Math.min(vw / 1520, vh / 680) * cam.zoom;
+  var baseScale = Math.max(0.2, Math.min(sz.vw / 1520, sz.vh / 680) * cam.zoom);
 
   var isoX = (rx - ry * 0.24) * baseScale;
   var isoY = (ry * 0.57 - wz * 0.92) * baseScale;
 
   return {
-    x: vw * 0.5 + isoX,
-    y: vh * 0.55 + isoY,
+    x: sz.vw * 0.5 + isoX,
+    y: sz.vh * 0.55 + isoY,
     scale: baseScale
   };
 }
 
 function screenToWorld(sx, sy) {
-  var wrap = document.getElementById("game-wrap");
-  var vw = (wrap && wrap.clientWidth) ? wrap.clientWidth : window.innerWidth;
-  var vh = (wrap && wrap.clientHeight) ? wrap.clientHeight : (window.innerHeight - 72);
-  var baseScale = Math.min(vw / 1520, vh / 680) * cam.zoom;
+  var sz = getViewportSize();
+  var baseScale = Math.max(0.2, Math.min(sz.vw / 1520, sz.vh / 680) * cam.zoom);
 
-  var isoX = (sx - vw * 0.5) / baseScale;
-  var isoY = (sy - vh * 0.55) / baseScale;
+  var isoX = (sx - sz.vw * 0.5) / baseScale;
+  var isoY = (sy - sz.vh * 0.55) / baseScale;
   var ry = isoY / 0.57;
   var rx = isoX + ry * 0.24;
 
@@ -510,7 +512,6 @@ var activeTasks = {
   rael:    { waypoints: [], queuedMission: null, workingMission: null, startTime: 0, lastTick: 0, earnedThisRun: 0, walkPhase: 0, lastStepSound: 0 }
 };
 
-// Apenas os pais em casa, a Vovo Maria na casa dela (para o almoco) e a Professora na escola!
 var npcs = [
   { name: "Papai Danilo",  x: -870, y: -270, shirt: "#0284c7", pants: "#1e293b", hair: "#1e293b", isElder: false, beard: true },
   { name: "Mamae Luciana", x: -340, y: -270, shirt: "#db2777", pants: "#334155", hair: "#78350f", isElder: false, longHair: true },
@@ -518,9 +519,7 @@ var npcs = [
   { name: "Professora",    x: 820,  y: -365, shirt: "#0284c7", pants: "#1e3a8a", hair: "#78350f", isElder: false, longHair: true }
 ];
 
-// TODAS AS TAREFAS DA ROTINA DIARIA ESPACADAS NOS COMODOS AMPLIADOS
 var missions = [
-  // 1. MANHA (Nossa Casa: x de -980 a -240, y de -520 a -85)
   { id: "cama",        period: "Manha", zone: "Nossa Casa",  icon: "CAMA",    short: "Arrumar Cama",      title: "Ao acordar: arrumar a cama",                       x: -900, y: -420, coins: 10, xp: 15 },
   { id: "dentes_m",    period: "Manha", zone: "Nossa Casa",  icon: "DENTES",  short: "Escovar (Manha)",   title: "Escovar os dentes ao acordar",                     x: -710, y: -420, coins: 8,  xp: 10 },
   { id: "roupa",       period: "Manha", zone: "Nossa Casa",  icon: "ROUPA",   short: "Trocar de Roupa",   title: "Trocar de roupa",                                  x: -520, y: -420, coins: 8,  xp: 10 },
@@ -528,25 +527,20 @@ var missions = [
   { id: "remedio",     period: "Manha", zone: "Nossa Casa",  icon: "REMEDIO", short: "Remedio (Dandara)", title: "Tomar remedio (somente a Dandara)",                x: -880, y: -230, coins: 12, xp: 15, onlyHero: "dandara" },
   { id: "mochila",     period: "Manha", zone: "Nossa Casa",  icon: "MOCHILA", short: "Mochila/Uniforme",  title: "Arrumar mochila, lancheira e vestir uniforme",     x: -540, y: -230, coins: 14, xp: 20 },
 
-  // 2. TARDE - CASA DA VOVO MARIA (x de -180 a 480, y de -520 a -85)
   { id: "almoco",      period: "Tarde", zone: "Vovo Maria",  icon: "ALMOCO",  short: "Almocar Vovo",      title: "Almocar na Vovo Maria",                            x: -60,  y: -360, coins: 12, xp: 15 },
   { id: "sobremesa",   period: "Tarde", zone: "Vovo Maria",  icon: "DOCE",    short: "Sobremesa",         title: "Comer sobremesa na Vovo Maria",                    x: 160,  y: -360, coins: 8,  xp: 10 },
   { id: "ir_escola",   period: "Tarde", zone: "Vovo Maria",  icon: "PAZ",     short: "Ir p/ Escola",      title: "Ir para a escola em harmonia",                     x: 370,  y: -240, coins: 15, xp: 20 },
 
-  // 3. TARDE - ESCOLA DA VILA (x de 540 a 1100, y de -520 a -85)
   { id: "escola_comp", period: "Tarde", zone: "Escola",      icon: "ESCOLA",  short: "Comportar Escola",  title: "Comportar bem na escola",                          x: 820,  y: -280, coins: 20, xp: 25 },
   { id: "voltar_esc",  period: "Tarde", zone: "Escola",      icon: "PAZ",     short: "Voltar em Paz",     title: "Retornar da escola em paz e harmonia",             x: 820,  y: -155, coins: 15, xp: 20 },
 
-  // 4. TARDEZINHA - ESTUDOS, BANHO E JANTAR (x de -980 a -240, y de 105 a 510)
   { id: "tarefa",      period: "Noite", zone: "Estudos",     icon: "LIVRO",   short: "Fazer Tarefa",      title: "Ao chegar da escola: fazer tarefa",                x: -850, y: 245,  coins: 18, xp: 25 },
   { id: "banho",       period: "Noite", zone: "Banheiro",    icon: "BANHO",   short: "Tomar Banho",       title: "Tomar banho",                                      x: -610, y: 245,  coins: 12, xp: 15 },
   { id: "jantar",      period: "Noite", zone: "Cozinha",     icon: "JANTAR",  short: "Jantar",            title: "Jantar",                                           x: -370, y: 245,  coins: 12, xp: 15 },
 
-  // 5. NOITE - SALA TV (SMURFS / NETFLIX) & BANHEIRO (x de -180 a 480, y de 105 a 510)
   { id: "smurfs",      period: "Noite", zone: "Sala TV",     icon: "TV",      short: "30m Smurfs/TV",     title: "Brincar / assistir 30 min Smurfs ou Netflix",      x: 20,   y: 265,  coins: 10, xp: 15 },
   { id: "dentes_n",    period: "Noite", zone: "Banheiro",    icon: "DENTES",  short: "Escovar (Noite)",   title: "Por ultimo: escovar os dentes antes de dormir",    x: 310,  y: 265,  coins: 10, xp: 15 },
 
-  // 6. DORMIR - QUARTO (x de 540 a 1100, y de 105 a 510)
   { id: "historinha",  period: "Noite", zone: "Quarto",      icon: "HISTORIA",short: "Deitar/Historinha", title: "Deitar e ouvir historinha",                        x: 820,  y: 265,  coins: 14, xp: 20 }
 ];
 
@@ -948,10 +942,8 @@ function drawStreetLight3D(lx, ly) {
 }
 
 function drawStreetWorld3D() {
-  // Terreno gigante da Vila 3D
   drawBox3D(-1040, -560, -32, 1160, 560, 0, texPatterns.grass || "#15803d", "#166534", "#14532d", "#052e16");
 
-  // Calcadas e Avenida Central mais largas
   drawBox3D(-1000, -85, 0, 1120, -30, 3, "#e2e8f0", "#cbd5e1", "#94a3b8", "#64748b");
   drawBox3D(-1000, 50,  0, 1120, 105, 3, "#e2e8f0", "#cbd5e1", "#94a3b8", "#64748b");
   drawFloorQuad3D(-1000, -30, 1120, 50, texPatterns.asphalt || "#1e293b", "#0f172a");
@@ -969,42 +961,36 @@ function drawStreetWorld3D() {
   drawStreetLight3D(-210, 56);
   drawStreetLight3D(510, 56);
 
-  // 1. NOSSA CASA (MANHA) - Bem ampla
   drawFloorQuad3D(-980, -520, -240, -85, texPatterns.wood || "#fef3c7", "#92400e");
   drawHouseWallsCutaway(-980, -520, -240, -85, -610, true, "#f8fafc", "#cbd5e1", "#94a3b8", "#ec4899");
   drawBox3D(-960, -500, 0, -850, -400, 22, "#f472b6", "#db2777", "#be185d", "#831843");
   drawBox3D(-630, -500, 0, -510, -415, 38, "#a855f7", "#9333ea", "#7e22ce", "#581c87");
   drawBox3D(-450, -500, 0, -270, -415, 24, "#d97706", "#b45309", "#92400e", "#451a03");
 
-  // 2. CASA VOVO MARIA (ALMOCO & SOBREMESA)
   drawFloorQuad3D(-180, -520, 480, -85, texPatterns.tile || "#fae8ff", "#7e22ce");
   drawHouseWallsCutaway(-180, -520, 480, -85, 150, true, "#f3e8ff", "#d8b4fe", "#a855f7", "#9333ea");
   drawBox3D(-130, -470, 0, 220, -395, 24, "#ea580c", "#c2410c", "#9a3412", "#431407");
   drawBox3D(-90, -450, 24, -45, -420, 28, "#f8fafc", "#e2e8f0", "#cbd5e1", null);
   drawBox3D(115, -450, 24, 175, -420, 30, "#f43f5e", "#e11d48", "#be123d", null);
 
-  // 3. ESCOLA DA VILA (TARDE)
   drawFloorQuad3D(540, -520, 1100, -85, texPatterns.tile || "#dbeafe", "#1d4ed8");
   drawHouseWallsCutaway(540, -520, 1100, -85, 820, true, "#93c5fd", "#3b82f6", "#1d4ed8", "#1e40af");
   drawBox3D(640, -504, 20, 1000, -496, 70, "#14532d", "#166534", "#052e16", "#f59e0b");
   drawBox3D(600, -350, 0, 720, -305, 22, "#d97706", "#b45309", "#92400e", "#451a03");
   drawBox3D(920, -350, 0, 1040, -305, 22, "#d97706", "#b45309", "#92400e", "#451a03");
 
-  // 4. CASA - TAREFA, BANHO & JANTAR (TARDEZINHA)
   drawFloorQuad3D(-980, 105, -240, 510, texPatterns.wood || "#ffedd5", "#c2410c");
   drawHouseWallsCutaway(-980, 105, -240, 510, -610, false, "#fed7aa", "#fb923c", "#ea580c", "#ea580c");
   drawBox3D(-930, 385, 0, -760, 465, 26, "#2563eb", "#1d4ed8", "#1e3a8a", "#0f172a");
   drawBox3D(-675, 380, 0, -545, 475, 24, "#e0f2fe", "#7dd3fc", "#38bdf8", "#0284c7");
   drawBox3D(-460, 385, 0, -280, 465, 24, "#d97706", "#b45309", "#92400e", "#451a03");
 
-  // 5. SALA TV (SMURFS / NETFLIX) & BANHEIRO NOITE
   drawFloorQuad3D(-180, 105, 480, 510, texPatterns.tile || "#e0f2fe", "#0369a1");
   drawHouseWallsCutaway(-180, 105, 480, 510, 150, false, "#bae6fd", "#38bdf8", "#0284c7", "#0284c7");
   drawBox3D(-95, 395, 0, 130, 465, 24, "#3b82f6", "#2563eb", "#1d4ed8", "#1e3a8a");
   drawBox3D(-55, 475, 14, 90, 488, 66, "#0f172a", "#1e293b", "#020617", "#38bdf8");
   drawBox3D(250, 395, 0, 380, 465, 26, "#f8fafc", "#e2e8f0", "#cbd5e1", "#64748b");
 
-  // 6. QUARTO DE DORMIR (HISTORINHA)
   drawFloorQuad3D(540, 105, 1100, 510, texPatterns.wood || "#ede9fe", "#5b21b6");
   drawHouseWallsCutaway(540, 105, 1100, 510, 820, false, "#ddd6fe", "#a78bfa", "#7c3aed", "#6d28d9");
   drawBox3D(600, 360, 0, 745, 480, 24, "#f472b6", "#db2777", "#be185d", "#831843");
@@ -1015,7 +1001,6 @@ function drawStreetWorld3D() {
   drawTree3D(-210, 290);
   drawTree3D(510, 290);
 
-  // Carro 3D
   drawBox3D(carX - 48, -10, 5, carX + 48, 28, 24, "#ef4444", "#dc2626", "#991b1b", "#450a0a");
   drawBox3D(carX - 26, -7, 24, carX + 20, 25, 38, "#fca5a5", "#ef4444", "#b91c1c", "#7f1d1d");
   drawBox3D(carX + 44, -7, 11, carX + 50, 1, 17, "#fef08a", "#fde047", "#eab308", null);
@@ -1517,9 +1502,9 @@ function drawHero3D(heroKey, now) {
 
 function draw() {
   var now = Date.now();
-  var wrap = document.getElementById("game-wrap");
-  var vw = (wrap && wrap.clientWidth) ? wrap.clientWidth : window.innerWidth;
-  var vh = (wrap && wrap.clientHeight) ? wrap.clientHeight : (window.innerHeight - 72);
+  var sz = getViewportSize();
+  var vw = sz.vw;
+  var vh = sz.vh;
 
   var bgGrad = ctx.createLinearGradient(0, 0, 0, vh);
   bgGrad.addColorStop(0, "#0284c7");
