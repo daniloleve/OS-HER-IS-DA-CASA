@@ -1,4 +1,4 @@
-html_sims_v3 = """<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
@@ -6,7 +6,7 @@ html_sims_v3 = """<!DOCTYPE html>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>Vila dos Herois 3D HD - Edicao Animada</title>
+<title>Vila dos Herois 3D HD - Rotina Completa v6</title>
 <style>
   * { box-sizing: border-box; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
   html, body {
@@ -80,14 +80,14 @@ html_sims_v3 = """<!DOCTYPE html>
   .modal.open { display: flex; }
   .modal-card {
     background: #1e293b; border: 3px solid #475569; border-radius: 16px;
-    width: 100%; max-width: 500px; max-height: 92dvh; overflow-y: auto; padding: 14px;
+    width: 100%; max-width: 520px; max-height: 92dvh; overflow-y: auto; padding: 14px;
   }
   .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
   .close-btn { background: #ef4444; border: none; color: #fff; width: 34px; height: 34px; border-radius: 50%; font-weight: bold; font-size: 16px; cursor: pointer; }
   .shop-item, .pending-item {
     background: #0f172a; padding: 10px 12px; border-radius: 12px; margin-bottom: 8px;
     display: flex; justify-content: space-between; align-items: center; border: 2px solid #334155;
-    font-size: 15px;
+    font-size: 14.5px;
   }
   .buy-btn {
     background: #10b981; color: #000; border: none; padding: 8px 14px;
@@ -129,6 +129,7 @@ html_sims_v3 = """<!DOCTYPE html>
       <button id="fs-btn" class="icon-btn" style="background:linear-gradient(180deg,#34d399,#059669); color:#000; border-color:#6ee7b7" onclick="enterFullscreenLandscape()">Tela Cheia</button>
       <button id="cam-btn" class="icon-btn" style="background:linear-gradient(180deg,#0ea5e9,#0369a1); border-color:#38bdf8" onclick="cycleCameraMode()">Cam: Heroi</button>
       <button id="zoom-btn" class="icon-btn" onclick="cycleZoom()">Zoom: 1x</button>
+      <button class="icon-btn" style="background:linear-gradient(180deg,#8b5cf6,#6d28d9); border-color:#a78bfa" onclick="openChecklist()">Rotina (<span id="prog-label">0/17</span>)</button>
       <button id="sound-btn" class="icon-btn" onclick="toggleSound()">Som: ON</button>
       <label class="icon-btn">Foto<input type="file" accept="image/*" style="display:none" onchange="uploadPhoto(event)"></label>
       <button class="icon-btn" onclick="openShop()">Lojinha</button>
@@ -145,8 +146,18 @@ html_sims_v3 = """<!DOCTYPE html>
   </div>
 
   <div class="status-bar" id="bottom-bar">
-    <div id="live-status">Toque no ponto brilhante ou no balao suspenso para executar a tarefa!</div>
-    <div id="debug-status" style="color:#fde047; white-space:nowrap">Vila 3D • 30s</div>
+    <div id="live-status">Toque no ponto brilhante, no balao ou em "Rotina" para ir ate a tarefa!</div>
+    <div id="debug-status" style="color:#fde047; white-space:nowrap">Vila 3D Ampliada</div>
+  </div>
+</div>
+
+<div id="checklist-modal" class="modal">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h2 style="margin:0; font-size:19px">Rotina do Dia (<span id="chk-hero-label">Dandara</span>)</h2>
+      <button class="close-btn" onclick="closeModals()">X</button>
+    </div>
+    <div id="checklist-body"></div>
   </div>
 </div>
 
@@ -218,7 +229,7 @@ var zoomLevel = 1.0;
 var canvas = document.getElementById("street3d");
 var ctx = canvas.getContext("2d");
 
-var cam = { x: -390, y: -180, zoom: 1.24 };
+var cam = { x: -640, y: -220, zoom: 1.15 };
 var texPatterns = {};
 
 function createProceduralTextures() {
@@ -333,15 +344,15 @@ window.addEventListener("orientationchange", function() {
 
 function cycleCameraMode() {
   cameraMode = (cameraMode + 1) % 2;
-  document.getElementById("cam-btn").innerText = cameraMode === 0 ? "Cam: Heroi" : "Cam: Rua";
+  document.getElementById("cam-btn").innerText = cameraMode === 0 ? "Cam: Heroi" : "Cam: Vila";
 }
 
 function cycleZoom() {
   if (zoomLevel === 1.0) {
-    zoomLevel = 1.32;
+    zoomLevel = 1.30;
     document.getElementById("zoom-btn").innerText = "Zoom: 1.3x";
-  } else if (zoomLevel === 1.32) {
-    zoomLevel = 0.82;
+  } else if (zoomLevel === 1.30) {
+    zoomLevel = 0.78;
     document.getElementById("zoom-btn").innerText = "Zoom: 0.8x";
   } else {
     zoomLevel = 1.0;
@@ -356,7 +367,7 @@ function project3D(wx, wy, wz) {
 
   var rx = (wx - cam.x);
   var ry = (wy - cam.y);
-  var baseScale = Math.min(vw / 1380, vh / 620) * cam.zoom;
+  var baseScale = Math.min(vw / 1520, vh / 680) * cam.zoom;
 
   var isoX = (rx - ry * 0.24) * baseScale;
   var isoY = (ry * 0.57 - wz * 0.92) * baseScale;
@@ -372,7 +383,7 @@ function screenToWorld(sx, sy) {
   var wrap = document.getElementById("game-wrap");
   var vw = (wrap && wrap.clientWidth) ? wrap.clientWidth : window.innerWidth;
   var vh = (wrap && wrap.clientHeight) ? wrap.clientHeight : (window.innerHeight - 72);
-  var baseScale = Math.min(vw / 1380, vh / 620) * cam.zoom;
+  var baseScale = Math.min(vw / 1520, vh / 680) * cam.zoom;
 
   var isoX = (sx - vw * 0.5) / baseScale;
   var isoY = (sy - vh * 0.55) / baseScale;
@@ -467,8 +478,8 @@ function drawFloorQuad3D(x1, y1, x2, y2, fillStyle, borderCol) {
 }
 
 var defaultState = {
-  dandara: { name: "Dandara", coins: 25, xp: 50, x: -460, y: -130, photo: null, color: "#ec4899", completed: [] },
-  rael:    { name: "Rael",    coins: 20, xp: 40, x: -370, y: -130, photo: null, color: "#3b82f6", completed: [] },
+  dandara: { name: "Dandara", coins: 25, xp: 50, x: -720, y: -155, photo: null, color: "#ec4899", completed: [] },
+  rael:    { name: "Rael",    coins: 20, xp: 40, x: -610, y: -155, photo: null, color: "#3b82f6", completed: [] },
   pending: [],
   rewards: [
     { id: 1, title: "Escolher o filme/desenho", cost: 60 },
@@ -481,7 +492,7 @@ var defaultState = {
 
 var state = defaultState;
 try {
-  var saved = localStorage.getItem("vila_herois_sims_v1");
+  var saved = localStorage.getItem("vila_herois_sims_rotina_v2");
   if (saved) {
     var parsed = JSON.parse(saved);
     if (parsed && parsed.dandara && parsed.rael) state = parsed;
@@ -490,7 +501,7 @@ try {
 
 function saveState() {
   try {
-    localStorage.setItem("vila_herois_sims_v1", JSON.stringify(state));
+    localStorage.setItem("vila_herois_sims_rotina_v2", JSON.stringify(state));
   } catch (e) {}
 }
 
@@ -499,32 +510,44 @@ var activeTasks = {
   rael:    { waypoints: [], queuedMission: null, workingMission: null, startTime: 0, lastTick: 0, earnedThisRun: 0, walkPhase: 0, lastStepSound: 0 }
 };
 
+// Apenas os pais em casa, a Vovo Maria na casa dela (para o almoco) e a Professora na escola!
 var npcs = [
-  { name: "Papai Danilo",  x: -510, y: -225, shirt: "#0284c7", pants: "#1e293b", hair: "#1e293b", isElder: false, beard: true },
-  { name: "Mamae Luciana", x: -245, y: -225, shirt: "#db2777", pants: "#334155", hair: "#78350f", isElder: false, longHair: true },
-  { name: "Vovo Maria",    x: 45,   y: -250, shirt: "#9333ea", pants: "#4c1d95", hair: "#e2e8f0", isElder: true,  longHair: true },
-  { name: "Vovo Carlin",   x: 205,  y: -250, shirt: "#0d9488", pants: "#334155", hair: "#cbd5e1", isElder: true },
-  { name: "Vovo Gilberto", x: -495, y: 265,  shirt: "#b45309", pants: "#292524", hair: "#e2e8f0", isElder: true },
-  { name: "Vovo Isolina",  x: -335, y: 265,  shirt: "#e11d48", pants: "#881337", hair: "#f1f5f9", isElder: true,  longHair: true },
-  { name: "Caixa Mercado", x: 560,  y: -275, shirt: "#16a34a", pants: "#14532d", hair: "#0f172a", isElder: false }
+  { name: "Papai Danilo",  x: -870, y: -270, shirt: "#0284c7", pants: "#1e293b", hair: "#1e293b", isElder: false, beard: true },
+  { name: "Mamae Luciana", x: -340, y: -270, shirt: "#db2777", pants: "#334155", hair: "#78350f", isElder: false, longHair: true },
+  { name: "Vovo Maria",    x: 150,  y: -310, shirt: "#9333ea", pants: "#4c1d95", hair: "#e2e8f0", isElder: true,  longHair: true },
+  { name: "Professora",    x: 820,  y: -365, shirt: "#0284c7", pants: "#1e3a8a", hair: "#78350f", isElder: false, longHair: true }
 ];
 
+// TODAS AS TAREFAS DA ROTINA DIARIA ESPACADAS NOS COMODOS AMPLIADOS
 var missions = [
-  { id: "cama",      zone: "Nossa Casa",  icon: "CAMA",   short: "Arrumar Cama",     title: "Arrumar a propria cama",           x: -545, y: -265, coins: 12, xp: 15 },
-  { id: "dentes",    zone: "Nossa Casa",  icon: "DENTES", short: "Escovar Dentes",   title: "Escovar os dentes e lavar rosto",  x: -390, y: -265, coins: 6,  xp: 10 },
-  { id: "tarefa",    zone: "Nossa Casa",  icon: "LIVRO",  short: "Tarefa / Ler",     title: "Fazer tarefa escolar / Ler 20min", x: -235, y: -265, coins: 18, xp: 20 },
-  { id: "paz",       zone: "Nossa Casa",  icon: "PAZ",    short: "Paz & Harmonia",   title: "Brincar em paz sem brigar",        x: -310, y: -145, coins: 24, xp: 25 },
+  // 1. MANHA (Nossa Casa: x de -980 a -240, y de -520 a -85)
+  { id: "cama",        period: "Manha", zone: "Nossa Casa",  icon: "CAMA",    short: "Arrumar Cama",      title: "Ao acordar: arrumar a cama",                       x: -900, y: -420, coins: 10, xp: 15 },
+  { id: "dentes_m",    period: "Manha", zone: "Nossa Casa",  icon: "DENTES",  short: "Escovar (Manha)",   title: "Escovar os dentes ao acordar",                     x: -710, y: -420, coins: 8,  xp: 10 },
+  { id: "roupa",       period: "Manha", zone: "Nossa Casa",  icon: "ROUPA",   short: "Trocar de Roupa",   title: "Trocar de roupa",                                  x: -520, y: -420, coins: 8,  xp: 10 },
+  { id: "cafe",        period: "Manha", zone: "Nossa Casa",  icon: "CAFE",    short: "Cafe da Manha",     title: "Tomar cafe da manha",                              x: -330, y: -420, coins: 10, xp: 15 },
+  { id: "remedio",     period: "Manha", zone: "Nossa Casa",  icon: "REMEDIO", short: "Remedio (Dandara)", title: "Tomar remedio (somente a Dandara)",                x: -880, y: -230, coins: 12, xp: 15, onlyHero: "dandara" },
+  { id: "mochila",     period: "Manha", zone: "Nossa Casa",  icon: "MOCHILA", short: "Mochila/Uniforme",  title: "Arrumar mochila, lancheira e vestir uniforme",     x: -540, y: -230, coins: 14, xp: 20 },
 
-  { id: "regar",     zone: "Casa Avos 1", icon: "PLANTA", short: "Regar Plantas",    title: "Regar o jardim da Vovo Maria",     x: -20,  y: -255, coins: 15, xp: 20 },
-  { id: "ferram",    zone: "Casa Avos 1", icon: "CHAVE",  short: "Ajudar Vovo",      title: "Guardar ferramentas do Vovo Carlin", x: 185,  y: -255, coins: 15, xp: 20 },
-  { id: "agua_avo1", zone: "Casa Avos 1", icon: "AGUA",   short: "Levar Agua Avos",  title: "Levar agua fresquinha aos avos",   x: 110,  y: -145, coins: 12, xp: 15 },
+  // 2. TARDE - CASA DA VOVO MARIA (x de -180 a 480, y de -520 a -85)
+  { id: "almoco",      period: "Tarde", zone: "Vovo Maria",  icon: "ALMOCO",  short: "Almocar Vovo",      title: "Almocar na Vovo Maria",                            x: -60,  y: -360, coins: 12, xp: 15 },
+  { id: "sobremesa",   period: "Tarde", zone: "Vovo Maria",  icon: "DOCE",    short: "Sobremesa",         title: "Comer sobremesa na Vovo Maria",                    x: 160,  y: -360, coins: 8,  xp: 10 },
+  { id: "ir_escola",   period: "Tarde", zone: "Vovo Maria",  icon: "PAZ",     short: "Ir p/ Escola",      title: "Ir para a escola em harmonia",                     x: 370,  y: -240, coins: 15, xp: 20 },
 
-  { id: "compras",   zone: "Mercado",     icon: "CARRO",  short: "Compras Avos",     title: "Buscar pao e frutas p/ os avos",   x: 560,  y: -195, coins: 24, xp: 30 },
+  // 3. TARDE - ESCOLA DA VILA (x de 540 a 1100, y de -520 a -85)
+  { id: "escola_comp", period: "Tarde", zone: "Escola",      icon: "ESCOLA",  short: "Comportar Escola",  title: "Comportar bem na escola",                          x: 820,  y: -280, coins: 20, xp: 25 },
+  { id: "voltar_esc",  period: "Tarde", zone: "Escola",      icon: "PAZ",     short: "Voltar em Paz",     title: "Retornar da escola em paz e harmonia",             x: 820,  y: -155, coins: 15, xp: 20 },
 
-  { id: "lixo_avo",  zone: "Casa Avos 2", icon: "LIXO",   short: "Recolher Lixo",    title: "Ajudar Vovo Gilberto com o lixo",  x: -520, y: 195,  coins: 15, xp: 20 },
-  { id: "carinho",   zone: "Casa Avos 2", icon: "CORACAO",short: "Ler p/ Vovo",      title: "Ler historia p/ Vovo Isolina",     x: -265, y: 195,  coins: 18, xp: 25 },
+  // 4. TARDEZINHA - ESTUDOS, BANHO E JANTAR (x de -980 a -240, y de 105 a 510)
+  { id: "tarefa",      period: "Noite", zone: "Estudos",     icon: "LIVRO",   short: "Fazer Tarefa",      title: "Ao chegar da escola: fazer tarefa",                x: -850, y: 245,  coins: 18, xp: 25 },
+  { id: "banho",       period: "Noite", zone: "Banheiro",    icon: "BANHO",   short: "Tomar Banho",       title: "Tomar banho",                                      x: -610, y: 245,  coins: 12, xp: 15 },
+  { id: "jantar",      period: "Noite", zone: "Cozinha",     icon: "JANTAR",  short: "Jantar",            title: "Jantar",                                           x: -370, y: 245,  coins: 12, xp: 15 },
 
-  { id: "brinquedo", zone: "Casa 4",      icon: "CAIXA",  short: "Guardar Brinqued.",title: "Organizar brinquedos na caixa",    x: 110,  y: 205,  coins: 14, xp: 15 }
+  // 5. NOITE - SALA TV (SMURFS / NETFLIX) & BANHEIRO (x de -180 a 480, y de 105 a 510)
+  { id: "smurfs",      period: "Noite", zone: "Sala TV",     icon: "TV",      short: "30m Smurfs/TV",     title: "Brincar / assistir 30 min Smurfs ou Netflix",      x: 20,   y: 265,  coins: 10, xp: 15 },
+  { id: "dentes_n",    period: "Noite", zone: "Banheiro",    icon: "DENTES",  short: "Escovar (Noite)",   title: "Por ultimo: escovar os dentes antes de dormir",    x: 310,  y: 265,  coins: 10, xp: 15 },
+
+  // 6. DORMIR - QUARTO (x de 540 a 1100, y de 105 a 510)
+  { id: "historinha",  period: "Noite", zone: "Quarto",      icon: "HISTORIA",short: "Deitar/Historinha", title: "Deitar e ouvir historinha",                        x: 820,  y: 265,  coins: 14, xp: 20 }
 ];
 
 var flyingCoins = [];
@@ -533,7 +556,7 @@ var loadedImages = {};
 var audioCtx = null;
 var lastFrameTime = Date.now();
 var missionHitAreas = [];
-var carX = -760;
+var carX = -1050;
 
 function getAudioCtx() {
   try {
@@ -633,15 +656,15 @@ function spawnConfetti(wx, wy, wz) {
 }
 
 function getBuildingDoor(wx, wy) {
-  if (wy < -45) {
-    if (wx < -135) return { x: -390, y: -55 };
-    if (wx < 355)  return { x: 110,  y: -55 };
-    return { x: 560, y: -55 };
+  if (wy < -60) {
+    if (wx < -210) return { x: -610, y: -75 };
+    if (wx < 510)  return { x: 150,  y: -75 };
+    return { x: 820, y: -75 };
   }
-  if (wy > 65) {
-    if (wx < -135) return { x: -390, y: 75 };
-    if (wx < 355)  return { x: 110,  y: 75 };
-    return { x: 520, y: 75 };
+  if (wy > 80) {
+    if (wx < -210) return { x: -610, y: 95 };
+    if (wx < 510)  return { x: 150,  y: 95 };
+    return { x: 820, y: 95 };
   }
   return null;
 }
@@ -655,18 +678,36 @@ function buildStreetPath(startX, startY, destX, destY) {
   if (!sameBuilding) {
     if (startDoor) {
       pts.push({ x: startDoor.x, y: startDoor.y });
-      pts.push({ x: startDoor.x, y: startDoor.y < 0 ? -38 : 58 });
+      pts.push({ x: startDoor.x, y: startDoor.y < 0 ? -48 : 68 });
     }
     if (destDoor) {
-      var sidewalkY = destDoor.y < 0 ? -38 : 58;
+      var sidewalkY = destDoor.y < 0 ? -48 : 68;
       pts.push({ x: destDoor.x, y: sidewalkY });
       pts.push({ x: destDoor.x, y: destDoor.y });
     } else {
-      pts.push({ x: destX, y: destY < 0 ? -38 : 58 });
+      pts.push({ x: destX, y: destY < 0 ? -48 : 68 });
     }
   }
   pts.push({ x: destX, y: destY });
   return pts;
+}
+
+function startMissionForSelectedHero(m) {
+  var h = state[selectedHero];
+  var act = activeTasks[selectedHero];
+
+  if (m.onlyHero && m.onlyHero !== selectedHero) {
+    document.getElementById("live-status").innerText = "A tarefa '" + m.short + "' e exclusiva da Dandara!";
+    return;
+  }
+  if (h.completed.indexOf(m.id) > -1) {
+    document.getElementById("live-status").innerText = h.name + " ja concluiu '" + m.short + "' hoje!";
+    return;
+  }
+  act.workingMission = null;
+  act.queuedMission = m;
+  act.waypoints = buildStreetPath(h.x, h.y, m.x, m.y);
+  document.getElementById("live-status").innerText = h.name + " indo para: " + m.title;
 }
 
 function handleTap(clientX, clientY) {
@@ -675,18 +716,17 @@ function handleTap(clientX, clientY) {
   var sx = clientX - rect.left;
   var sy = clientY - rect.top;
 
-  var dHead = project3D(state.dandara.x, state.dandara.y, 48);
-  var rHead = project3D(state.rael.x, state.rael.y, 44);
-  if (Math.hypot(sx - dHead.x, sy - dHead.y) < 58 * dHead.scale) {
+  var dHead = project3D(state.dandara.x, state.dandara.y, 40);
+  var rHead = project3D(state.rael.x, state.rael.y, 36);
+  if (Math.hypot(sx - dHead.x, sy - dHead.y) < 48 * dHead.scale) {
     selectHero("dandara");
     return;
   }
-  if (Math.hypot(sx - rHead.x, sy - rHead.y) < 55 * rHead.scale) {
+  if (Math.hypot(sx - rHead.x, sy - rHead.y) < 46 * rHead.scale) {
     selectHero("rael");
     return;
   }
 
-  // Verifica toque tanto no balao suspenso quanto no ponto de execucao no chao
   var clickedMission = null;
   for (var i = 0; i < missionHitAreas.length; i++) {
     var area = missionHitAreas[i];
@@ -703,25 +743,16 @@ function handleTap(clientX, clientY) {
     }
   }
 
-  var h = state[selectedHero];
-  var act = activeTasks[selectedHero];
-
   if (clickedMission) {
-    if (h.completed.indexOf(clickedMission.id) > -1) {
-      document.getElementById("live-status").innerText = h.name + " ja concluiu " + clickedMission.short + " hoje!";
-      return;
-    }
-    act.workingMission = null;
-    act.queuedMission = clickedMission;
-    // Vai exatamente ate o ponto marcado no chao
-    act.waypoints = buildStreetPath(h.x, h.y, clickedMission.x, clickedMission.y);
-    document.getElementById("live-status").innerText = h.name + " indo para: " + clickedMission.title;
+    startMissionForSelectedHero(clickedMission);
   } else {
+    var h = state[selectedHero];
+    var act = activeTasks[selectedHero];
     var wPt = screenToWorld(sx, sy);
     act.workingMission = null;
     act.queuedMission = null;
-    var tx = Math.max(-600, Math.min(710, wPt.x));
-    var ty = Math.max(-330, Math.min(330, wPt.y));
+    var tx = Math.max(-940, Math.min(1060, wPt.x));
+    var ty = Math.max(-480, Math.min(480, wPt.y));
     act.waypoints = buildStreetPath(h.x, h.y, tx, ty);
   }
 }
@@ -748,11 +779,11 @@ function updateHero(heroKey, now, dtFactor) {
     var dist = Math.hypot(dx, dy);
 
     if (dist > 4.5) {
-      var step = 5.6 * dtFactor;
+      var step = 6.5 * dtFactor;
       h.x += (dx / dist) * step;
       h.y += (dy / dist) * step;
       act.walkPhase += 0.25 * dtFactor;
-      if (now - act.lastStepSound > 250) {
+      if (now - act.lastStepSound > 240) {
         act.lastStepSound = now;
         playStepSound(heroKey === "rael");
       }
@@ -783,14 +814,14 @@ function updateHero(heroKey, now, dtFactor) {
       act.lastTick = now;
       var chunk = Math.max(1, Math.floor(m.coins / 6));
       act.earnedThisRun += chunk;
-      spawnFlyingCoin(heroKey, h.x, h.y, 110, chunk);
+      spawnFlyingCoin(heroKey, h.x, h.y, 100, chunk);
       playCoinSound(1046.5);
     }
 
     if (elapsed >= ACTION_DURATION) {
       var remaining = Math.max(1, m.coins - act.earnedThisRun);
-      spawnFlyingCoin(heroKey, h.x, h.y, 110, remaining);
-      spawnConfetti(h.x, h.y, 90);
+      spawnFlyingCoin(heroKey, h.x, h.y, 100, remaining);
+      spawnConfetti(h.x, h.y, 85);
       playApplauseAndCheer();
 
       h.completed.push(m.id);
@@ -799,7 +830,7 @@ function updateHero(heroKey, now, dtFactor) {
         uid: Date.now() + Math.random(),
         hero: heroKey,
         heroName: h.name,
-        task: "[" + m.zone + "] " + m.title,
+        task: "[" + m.period + "] " + m.title,
         coins: m.coins
       });
 
@@ -820,12 +851,12 @@ function update() {
   updateHero("dandara", now, dtFactor);
   updateHero("rael", now, dtFactor);
 
-  carX += 2.1 * dtFactor;
-  if (carX > 850) carX = -850;
+  carX += 2.3 * dtFactor;
+  if (carX > 1200) carX = -1150;
 
-  var targetX = cameraMode === 0 ? state[selectedHero].x : 50;
+  var targetX = cameraMode === 0 ? state[selectedHero].x : 60;
   var targetY = cameraMode === 0 ? state[selectedHero].y : 0;
-  var baseZ = cameraMode === 0 ? 1.24 : 0.92;
+  var baseZ = cameraMode === 0 ? 1.15 : 0.72;
   var targetZoom = baseZ * zoomLevel;
 
   cam.x += (targetX - cam.x) * 0.08 * dtFactor;
@@ -861,151 +892,155 @@ function update() {
 function drawWindow3D(x1, y, x2, z1, z2) {
   drawBox3D(x1, y - 2, z1, x2, y + 11, z2, "#e0f2fe", "#7dd3fc", "#0284c7", "#0f172a");
   var midX = (x1 + x2) * 0.5;
-  drawBox3D(midX - 1.5, y - 2, z1, midX + 1.5, y + 11, z2, "#f8fafc", "#cbd5e1", "#94a3b8", null);
+  drawBox3D(midX - 2, y - 2, z1, midX + 2, y + 11, z2, "#f8fafc", "#cbd5e1", "#94a3b8", null);
 }
 
 function drawDoorway3D(doorX, doorY, matColor) {
-  drawFloorQuad3D(doorX - 28, doorY - 12, doorX + 28, doorY + 12, matColor, "#1e293b");
-  drawBox3D(doorX - 34, doorY - 5, 0, doorX - 28, doorY + 5, 42, "#78350f", "#451a03", "#292524", null);
-  drawBox3D(doorX + 28, doorY - 5, 0, doorX + 34, doorY + 5, 42, "#78350f", "#451a03", "#292524", null);
+  drawFloorQuad3D(doorX - 38, doorY - 14, doorX + 38, doorY + 14, matColor, "#1e293b");
+  drawBox3D(doorX - 45, doorY - 6, 0, doorX - 38, doorY + 6, 48, "#78350f", "#451a03", "#292524", null);
+  drawBox3D(doorX + 38, doorY - 6, 0, doorX + 45, doorY + 6, 48, "#78350f", "#451a03", "#292524", null);
 }
 
 function drawHouseWallsCutaway(x1, y1, x2, y2, doorX, isTopSide, wallTop, wallFront, wallSide, trimCol) {
-  var hBack = 74;
-  var hFront = 22;
-  var doorHalf = 34;
+  var hBack = 82;
+  var hFront = 24;
+  var doorHalf = 45;
 
   if (isTopSide) {
-    drawBox3D(x1, y1, 0, x2, y1 + 10, hBack, wallTop, wallFront, wallSide, "#334155");
-    drawBox3D(x1 - 2, y1 - 2, hBack, x2 + 2, y1 + 12, hBack + 6, trimCol, trimCol, "#1e293b", "#0f172a");
-    drawWindow3D(x1 + 55, y1, x1 + 135, 28, 56);
-    drawWindow3D(x2 - 135, y1, x2 - 55, 28, 56);
-    drawBox3D(x1, y1, 0, x1 + 10, y2, 46, wallTop, wallFront, wallSide, "#334155");
-    drawBox3D(x2 - 10, y1, 0, x2, y2, 46, wallTop, wallFront, wallSide, "#334155");
-    drawBox3D(x1, y2 - 10, 0, doorX - doorHalf, y2, hFront, wallTop, wallFront, wallSide, "#334155");
-    drawBox3D(doorX + doorHalf, y2 - 10, 0, x2, y2, hFront, wallTop, wallFront, wallSide, "#334155");
+    drawBox3D(x1, y1, 0, x2, y1 + 12, hBack, wallTop, wallFront, wallSide, "#334155");
+    drawBox3D(x1 - 2, y1 - 2, hBack, x2 + 2, y1 + 14, hBack + 7, trimCol, trimCol, "#1e293b", "#0f172a");
+    drawWindow3D(x1 + 85, y1, x1 + 195, 32, 64);
+    drawWindow3D(x2 - 195, y1, x2 - 85, 32, 64);
+    drawBox3D(x1, y1, 0, x1 + 12, y2, 50, wallTop, wallFront, wallSide, "#334155");
+    drawBox3D(x2 - 12, y1, 0, x2, y2, 50, wallTop, wallFront, wallSide, "#334155");
+    drawBox3D(x1, y2 - 12, 0, doorX - doorHalf, y2, hFront, wallTop, wallFront, wallSide, "#334155");
+    drawBox3D(doorX + doorHalf, y2 - 12, 0, x2, y2, hFront, wallTop, wallFront, wallSide, "#334155");
     drawDoorway3D(doorX, y2, trimCol);
   } else {
-    drawBox3D(x1, y1, 0, doorX - doorHalf, y1 + 10, 36, wallTop, wallFront, wallSide, "#334155");
-    drawBox3D(doorX + doorHalf, y1, 0, x2, y1 + 10, 36, wallTop, wallFront, wallSide, "#334155");
+    drawBox3D(x1, y1, 0, doorX - doorHalf, y1 + 12, 40, wallTop, wallFront, wallSide, "#334155");
+    drawBox3D(doorX + doorHalf, y1, 0, x2, y1 + 12, 40, wallTop, wallFront, wallSide, "#334155");
     drawDoorway3D(doorX, y1, trimCol);
-    drawBox3D(x1, y1, 0, x1 + 10, y2, 36, wallTop, wallFront, wallSide, "#334155");
-    drawBox3D(x2 - 10, y1, 0, x2, y2, 36, wallTop, wallFront, wallSide, "#334155");
-    drawBox3D(x1, y2 - 10, 0, x2, y2, hFront, wallTop, wallFront, wallSide, "#334155");
+    drawBox3D(x1, y1, 0, x1 + 12, y2, 40, wallTop, wallFront, wallSide, "#334155");
+    drawBox3D(x2 - 12, y1, 0, x2, y2, 40, wallTop, wallFront, wallSide, "#334155");
+    drawBox3D(x1, y2 - 12, 0, x2, y2, hFront, wallTop, wallFront, wallSide, "#334155");
   }
 }
 
 function drawTree3D(tx, ty) {
-  var sh = project3D(tx + 8, ty + 8, 1);
+  var sh = project3D(tx + 10, ty + 10, 1);
   ctx.fillStyle = "rgba(5, 46, 22, 0.45)";
-  ctx.beginPath(); ctx.ellipse(sh.x, sh.y, 32 * sh.scale, 16 * sh.scale, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(sh.x, sh.y, 38 * sh.scale, 18 * sh.scale, 0, 0, Math.PI * 2); ctx.fill();
 
-  drawBox3D(tx - 6, ty - 6, 0, tx + 6, ty + 6, 38, "#92400e", "#78350f", "#451a03", "#292524");
-  drawBox3D(tx - 26, ty - 26, 36, tx + 26, ty + 26, 68, "#22c55e", "#16a34a", "#15803d", "#14532d");
-  drawBox3D(tx - 17, ty - 17, 68, tx + 17, ty + 17, 88, "#4ade80", "#22c55e", "#16a34a", "#15803d");
+  drawBox3D(tx - 8, ty - 8, 0, tx + 8, ty + 8, 44, "#92400e", "#78350f", "#451a03", "#292524");
+  drawBox3D(tx - 32, ty - 32, 42, tx + 32, ty + 32, 78, "#22c55e", "#16a34a", "#15803d", "#14532d");
+  drawBox3D(tx - 20, ty - 20, 78, tx + 20, ty + 20, 102, "#4ade80", "#22c55e", "#16a34a", "#15803d");
 }
 
 function drawStreetLight3D(lx, ly) {
-  drawBox3D(lx - 3, ly - 3, 0, lx + 3, ly + 3, 68, "#64748b", "#475569", "#334155", "#0f172a");
-  drawBox3D(lx - 7, ly - 7, 68, lx + 7, ly + 7, 76, "#fef08a", "#fde047", "#eab308", "#ca8a04");
+  drawBox3D(lx - 4, ly - 4, 0, lx + 4, ly + 4, 76, "#64748b", "#475569", "#334155", "#0f172a");
+  drawBox3D(lx - 8, ly - 8, 76, lx + 8, ly + 8, 86, "#fef08a", "#fde047", "#eab308", "#ca8a04");
   var lp = project3D(lx, ly, 1);
-  var grad = ctx.createRadialGradient(lp.x, lp.y, 2, lp.x, lp.y, 48 * lp.scale);
+  var grad = ctx.createRadialGradient(lp.x, lp.y, 2, lp.x, lp.y, 56 * lp.scale);
   grad.addColorStop(0, "rgba(254, 240, 138, 0.35)");
   grad.addColorStop(1, "rgba(254, 240, 138, 0)");
   ctx.fillStyle = grad;
-  ctx.beginPath(); ctx.arc(lp.x, lp.y, 48 * lp.scale, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(lp.x, lp.y, 56 * lp.scale, 0, Math.PI * 2); ctx.fill();
 }
 
 function drawStreetWorld3D() {
-  drawBox3D(-680, -400, -28, 780, 400, 0, texPatterns.grass || "#15803d", "#166534", "#14532d", "#052e16");
-  drawBox3D(-660, -65, 0, 760, -22, 3, "#e2e8f0", "#cbd5e1", "#94a3b8", "#64748b");
-  drawBox3D(-660, 42,  0, 760, 85,  3, "#e2e8f0", "#cbd5e1", "#94a3b8", "#64748b");
-  drawFloorQuad3D(-660, -22, 760, 42, texPatterns.asphalt || "#1e293b", "#0f172a");
+  // Terreno gigante da Vila 3D
+  drawBox3D(-1040, -560, -32, 1160, 560, 0, texPatterns.grass || "#15803d", "#166534", "#14532d", "#052e16");
 
-  for (var fx = -620; fx <= 700; fx += 95) {
-    drawFloorQuad3D(fx, 8, fx + 48, 13, "#facc15", null);
+  // Calcadas e Avenida Central mais largas
+  drawBox3D(-1000, -85, 0, 1120, -30, 3, "#e2e8f0", "#cbd5e1", "#94a3b8", "#64748b");
+  drawBox3D(-1000, 50,  0, 1120, 105, 3, "#e2e8f0", "#cbd5e1", "#94a3b8", "#64748b");
+  drawFloorQuad3D(-1000, -30, 1120, 50, texPatterns.asphalt || "#1e293b", "#0f172a");
+
+  for (var fx = -960; fx <= 1060; fx += 110) {
+    drawFloorQuad3D(fx, 8, fx + 55, 14, "#facc15", null);
   }
-  for (var pz = -18; pz <= 36; pz += 11) {
-    drawFloorQuad3D(25, pz, 65, pz + 6, "#f8fafc", null);
+  for (var pz = -24; pz <= 42; pz += 12) {
+    drawFloorQuad3D(125, pz, 175, pz + 7, "#f8fafc", null);
   }
 
-  drawStreetLight3D(-560, -28);
-  drawStreetLight3D(-135, -28);
-  drawStreetLight3D(355, -28);
-  drawStreetLight3D(-135, 48);
-  drawStreetLight3D(355, 48);
+  drawStreetLight3D(-860, -36);
+  drawStreetLight3D(-210, -36);
+  drawStreetLight3D(510, -36);
+  drawStreetLight3D(-210, 56);
+  drawStreetLight3D(510, 56);
 
-  // CASA 1: NOSSA CASA
-  drawFloorQuad3D(-620, -365, -160, -65, texPatterns.wood || "#fef3c7", "#92400e");
-  drawHouseWallsCutaway(-620, -365, -160, -65, -390, true, "#f8fafc", "#cbd5e1", "#94a3b8", "#ec4899");
-  drawBox3D(-602, -350, 0, -522, -242, 22, "#f472b6", "#db2777", "#be185d", "#831843");
-  drawBox3D(-595, -345, 22, -530, -315, 29, "#fdf2f8", "#fbcfe8", "#f9a8d4", "#ec4899");
-  drawBox3D(-512, -350, 0, -442, -242, 22, "#60a5fa", "#2563eb", "#1d4ed8", "#1e3a8a");
-  drawBox3D(-505, -345, 22, -450, -315, 29, "#eff6ff", "#bfdbfe", "#93c5fd", "#3b82f6");
-  drawBox3D(-275, -345, 0, -180, -295, 26, "#d97706", "#b45309", "#92400e", "#451a03");
-  drawBox3D(-245, -330, 26, -215, -310, 38, "#38bdf8", "#0284c7", "#0f172a", "#0f172a");
+  // 1. NOSSA CASA (MANHA) - Bem ampla
+  drawFloorQuad3D(-980, -520, -240, -85, texPatterns.wood || "#fef3c7", "#92400e");
+  drawHouseWallsCutaway(-980, -520, -240, -85, -610, true, "#f8fafc", "#cbd5e1", "#94a3b8", "#ec4899");
+  drawBox3D(-960, -500, 0, -850, -400, 22, "#f472b6", "#db2777", "#be185d", "#831843");
+  drawBox3D(-630, -500, 0, -510, -415, 38, "#a855f7", "#9333ea", "#7e22ce", "#581c87");
+  drawBox3D(-450, -500, 0, -270, -415, 24, "#d97706", "#b45309", "#92400e", "#451a03");
 
-  // CASA 2: VOVO MARIA & VOVO CARLIN
-  drawFloorQuad3D(-110, -365, 330, -65, texPatterns.tile || "#fae8ff", "#7e22ce");
-  drawHouseWallsCutaway(-110, -365, 330, -65, 110, true, "#f3e8ff", "#d8b4fe", "#a855f7", "#9333ea");
-  drawBox3D(-92, -340, 0, 24, -280, 16, "#22c55e", "#16a34a", "#15803d", "#14532d");
-  drawBox3D(-80, -330, 16, -65, -315, 23, "#f43f5e", "#e11d48", "#be123d", null);
-  drawBox3D(-45, -325, 16, -30, -310, 23, "#facc15", "#eab308", "#ca8a04", null);
-  drawBox3D(-10, -330, 16, 5, -315, 23, "#c084fc", "#a855f7", "#9333ea", null);
-  drawBox3D(150, -345, 0, 295, -295, 28, "#ea580c", "#c2410c", "#9a3412", "#431407");
+  // 2. CASA VOVO MARIA (ALMOCO & SOBREMESA)
+  drawFloorQuad3D(-180, -520, 480, -85, texPatterns.tile || "#fae8ff", "#7e22ce");
+  drawHouseWallsCutaway(-180, -520, 480, -85, 150, true, "#f3e8ff", "#d8b4fe", "#a855f7", "#9333ea");
+  drawBox3D(-130, -470, 0, 220, -395, 24, "#ea580c", "#c2410c", "#9a3412", "#431407");
+  drawBox3D(-90, -450, 24, -45, -420, 28, "#f8fafc", "#e2e8f0", "#cbd5e1", null);
+  drawBox3D(115, -450, 24, 175, -420, 30, "#f43f5e", "#e11d48", "#be123d", null);
 
-  // MERCADO DA VILA
-  drawFloorQuad3D(380, -365, 740, -65, texPatterns.tile || "#dcfce7", "#15803d");
-  drawHouseWallsCutaway(380, -365, 740, -65, 560, true, "#86efac", "#22c55e", "#15803d", "#16a34a");
-  drawBox3D(405, -345, 0, 495, -300, 44, "#f59e0b", "#d97706", "#b45309", "#78350f");
-  drawBox3D(415, -335, 44, 485, -310, 50, "#ef4444", "#dc2626", "#b91c1c", null);
-  drawBox3D(615, -345, 0, 715, -300, 44, "#22c55e", "#16a34a", "#15803d", "#14532d");
-  drawBox3D(515, -265, 0, 605, -235, 28, "#38bdf8", "#0284c7", "#0369a1", "#0c4a6e");
+  // 3. ESCOLA DA VILA (TARDE)
+  drawFloorQuad3D(540, -520, 1100, -85, texPatterns.tile || "#dbeafe", "#1d4ed8");
+  drawHouseWallsCutaway(540, -520, 1100, -85, 820, true, "#93c5fd", "#3b82f6", "#1d4ed8", "#1e40af");
+  drawBox3D(640, -504, 20, 1000, -496, 70, "#14532d", "#166534", "#052e16", "#f59e0b");
+  drawBox3D(600, -350, 0, 720, -305, 22, "#d97706", "#b45309", "#92400e", "#451a03");
+  drawBox3D(920, -350, 0, 1040, -305, 22, "#d97706", "#b45309", "#92400e", "#451a03");
 
-  // CASA 3: VOVO GILBERTO & VOVO ISOLINA
-  drawFloorQuad3D(-620, 85, -160, 365, texPatterns.wood || "#ffedd5", "#c2410c");
-  drawHouseWallsCutaway(-620, 85, -160, 365, -390, false, "#fed7aa", "#fb923c", "#ea580c", "#ea580c");
-  drawBox3D(-340, 295, 0, -200, 345, 24, "#f43f5e", "#e11d48", "#be123d", "#881337");
-  drawBox3D(-595, 275, 0, -535, 345, 38, "#92400e", "#78350f", "#451a03", "#1c1917");
+  // 4. CASA - TAREFA, BANHO & JANTAR (TARDEZINHA)
+  drawFloorQuad3D(-980, 105, -240, 510, texPatterns.wood || "#ffedd5", "#c2410c");
+  drawHouseWallsCutaway(-980, 105, -240, 510, -610, false, "#fed7aa", "#fb923c", "#ea580c", "#ea580c");
+  drawBox3D(-930, 385, 0, -760, 465, 26, "#2563eb", "#1d4ed8", "#1e3a8a", "#0f172a");
+  drawBox3D(-675, 380, 0, -545, 475, 24, "#e0f2fe", "#7dd3fc", "#38bdf8", "#0284c7");
+  drawBox3D(-460, 385, 0, -280, 465, 24, "#d97706", "#b45309", "#92400e", "#451a03");
 
-  // CASA 4: CASA DOS AMIGOS
-  drawFloorQuad3D(-110, 85, 330, 365, texPatterns.tile || "#e0f2fe", "#0369a1");
-  drawHouseWallsCutaway(-110, 85, 330, 365, 110, false, "#bae6fd", "#38bdf8", "#0284c7", "#0284c7");
-  drawBox3D(50, 285, 0, 170, 340, 24, "#eab308", "#ca8a04", "#a16207", "#713f12");
+  // 5. SALA TV (SMURFS / NETFLIX) & BANHEIRO NOITE
+  drawFloorQuad3D(-180, 105, 480, 510, texPatterns.tile || "#e0f2fe", "#0369a1");
+  drawHouseWallsCutaway(-180, 105, 480, 510, 150, false, "#bae6fd", "#38bdf8", "#0284c7", "#0284c7");
+  drawBox3D(-95, 395, 0, 130, 465, 24, "#3b82f6", "#2563eb", "#1d4ed8", "#1e3a8a");
+  drawBox3D(-55, 475, 14, 90, 488, 66, "#0f172a", "#1e293b", "#020617", "#38bdf8");
+  drawBox3D(250, 395, 0, 380, 465, 26, "#f8fafc", "#e2e8f0", "#cbd5e1", "#64748b");
 
-  // PRACA DA VILA
-  drawFloorQuad3D(380, 85, 740, 365, "#4ade80", "#16a34a");
-  drawBox3D(490, 195, 0, 630, 245, 18, "#d97706", "#b45309", "#92400e", "#451a03");
-  drawTree3D(430, 145);
-  drawTree3D(690, 145);
-  drawTree3D(690, 310);
+  // 6. QUARTO DE DORMIR (HISTORINHA)
+  drawFloorQuad3D(540, 105, 1100, 510, texPatterns.wood || "#ede9fe", "#5b21b6");
+  drawHouseWallsCutaway(540, 105, 1100, 510, 820, false, "#ddd6fe", "#a78bfa", "#7c3aed", "#6d28d9");
+  drawBox3D(600, 360, 0, 745, 480, 24, "#f472b6", "#db2777", "#be185d", "#831843");
+  drawBox3D(895, 360, 0, 1040, 480, 24, "#60a5fa", "#2563eb", "#1d4ed8", "#1e3a8a");
+
+  drawTree3D(-210, -290);
+  drawTree3D(510, -290);
+  drawTree3D(-210, 290);
+  drawTree3D(510, 290);
 
   // Carro 3D
-  drawBox3D(carX - 44, -8, 5, carX + 44, 26, 22, "#ef4444", "#dc2626", "#991b1b", "#450a0a");
-  drawBox3D(carX - 24, -5, 22, carX + 18, 23, 36, "#fca5a5", "#ef4444", "#b91c1c", "#7f1d1d");
-  drawBox3D(carX + 40, -5, 10, carX + 46, 2, 16, "#fef08a", "#fde047", "#eab308", null);
-  drawBox3D(carX + 40, 17, 10, carX + 46, 24, 16, "#fef08a", "#fde047", "#eab308", null);
+  drawBox3D(carX - 48, -10, 5, carX + 48, 28, 24, "#ef4444", "#dc2626", "#991b1b", "#450a0a");
+  drawBox3D(carX - 26, -7, 24, carX + 20, 25, 38, "#fca5a5", "#ef4444", "#b91c1c", "#7f1d1d");
+  drawBox3D(carX + 44, -7, 11, carX + 50, 1, 17, "#fef08a", "#fde047", "#eab308", null);
+  drawBox3D(carX + 44, 19, 11, carX + 50, 27, 17, "#fef08a", "#fde047", "#eab308", null);
 
   var signs = [
-    ["1. NOSSA CASA", -390, -374, 82, "#ec4899"],
-    ["2. CASA VOVO MARIA & CARLIN", 110, -374, 82, "#a855f7"],
-    ["MERCADO DA VILA", 560, -374, 82, "#16a34a"],
-    ["3. CASA VOVO GILBERTO & ISOLINA", -390, 374, 30, "#ea580c"],
-    ["4. CASA DOS AMIGOS", 110, 374, 30, "#0284c7"],
-    ["PRACA DO BAIRRO", 560, 374, 20, "#15803d"]
+    ["1. MANHA: NOSSA CASA", -610, -532, 92, "#ec4899"],
+    ["2. TARDE: CASA DA VOVO MARIA", 150, -532, 92, "#a855f7"],
+    ["3. TARDE: ESCOLA DA VILA", 820, -532, 92, "#2563eb"],
+    ["4. TARDEZINHA: TAREFA, BANHO E JANTAR", -610, 522, 34, "#ea580c"],
+    ["5. NOITE: SMURFS / NETFLIX", 150, 522, 34, "#0284c7"],
+    ["6. DORMIR: HISTORINHA", 820, 522, 34, "#7c3aed"]
   ];
   for (var s = 0; s < signs.length; s++) {
     var pt = project3D(signs[s][1], signs[s][2], signs[s][3]);
     ctx.save();
     ctx.translate(pt.x, pt.y);
     ctx.scale(pt.scale, pt.scale);
-    ctx.font = "bold 14.5px 'Segoe UI', Arial";
+    ctx.font = "bold 15px 'Segoe UI', Arial";
     var tw = ctx.measureText(signs[s][0]).width + 24;
     ctx.fillStyle = "rgba(15, 23, 42, 0.95)";
-    fillRoundRect(ctx, -tw * 0.5, -14, tw, 28, 8);
+    fillRoundRect(ctx, -tw * 0.5, -15, tw, 30, 8);
     ctx.strokeStyle = signs[s][4];
     ctx.lineWidth = 2.5;
-    strokeRoundRect(ctx, -tw * 0.5, -14, tw, 28, 8);
+    strokeRoundRect(ctx, -tw * 0.5, -15, tw, 30, 8);
     ctx.fillStyle = "#ffffff";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
@@ -1017,7 +1052,7 @@ function drawStreetWorld3D() {
 function drawMissionIcon(iconType, done) {
   ctx.strokeStyle = "#ffffff";
   ctx.fillStyle = "#ffffff";
-  ctx.lineWidth = 3.2;
+  ctx.lineWidth = 3;
 
   if (done) {
     ctx.beginPath(); ctx.moveTo(-10, 0); ctx.lineTo(-2, 8); ctx.lineTo(11, -8); ctx.stroke();
@@ -1029,36 +1064,47 @@ function drawMissionIcon(iconType, done) {
   } else if (iconType === "DENTES") {
     ctx.beginPath(); ctx.moveTo(-12, 4); ctx.lineTo(12, 4); ctx.stroke();
     ctx.fillRect(3, -4, 9, 6);
-  } else if (iconType === "LIVRO") {
+  } else if (iconType === "ROUPA") {
+    ctx.beginPath();
+    ctx.moveTo(-11, -7); ctx.lineTo(-5, -10); ctx.lineTo(5, -10); ctx.lineTo(11, -7);
+    ctx.lineTo(9, 0); ctx.lineTo(6, -1); ctx.lineTo(6, 10); ctx.lineTo(-6, 10); ctx.lineTo(-6, -1); ctx.lineTo(-9, 0);
+    ctx.closePath(); ctx.fill();
+  } else if (iconType === "CAFE" || iconType === "ALMOCO" || iconType === "JANTAR") {
+    ctx.beginPath(); ctx.arc(0, 2, 9, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, 2, 4, 0, Math.PI * 2); ctx.fill();
+  } else if (iconType === "REMEDIO") {
+    ctx.beginPath(); ctx.moveTo(0, -9); ctx.lineTo(0, 9); ctx.moveTo(-9, 0); ctx.lineTo(9, 0); ctx.stroke();
+  } else if (iconType === "MOCHILA") {
+    fillRoundRect(ctx, -8, -8, 16, 18, 4);
+    ctx.strokeRect(-4, -11, 8, 4);
+  } else if (iconType === "DOCE") {
+    ctx.beginPath(); ctx.arc(0, -3, 7, Math.PI, 0); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(-6, -2); ctx.lineTo(6, -2); ctx.lineTo(0, 10); ctx.closePath(); ctx.fill();
+  } else if (iconType === "ESCOLA") {
+    ctx.beginPath(); ctx.moveTo(-11, -2); ctx.lineTo(0, -10); ctx.lineTo(11, -2); ctx.closePath(); ctx.fill();
+    ctx.fillRect(-8, -2, 16, 11);
+  } else if (iconType === "LIVRO" || iconType === "HISTORIA") {
     ctx.strokeRect(-11, -8, 10, 16);
     ctx.strokeRect(1, -8, 10, 16);
-  } else if (iconType === "PAZ" || iconType === "CORACAO") {
+  } else if (iconType === "BANHO") {
+    ctx.beginPath(); ctx.arc(0, -3, 7, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(-6, 6, 3, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(6, 6, 3, 0, Math.PI * 2); ctx.fill();
+  } else if (iconType === "TV") {
+    ctx.strokeRect(-11, -7, 22, 14);
+    ctx.beginPath(); ctx.moveTo(-5, -11); ctx.lineTo(0, -7); ctx.lineTo(5, -11); ctx.stroke();
+  } else if (iconType === "PAZ") {
     ctx.beginPath(); ctx.arc(-4.5, -3, 4.5, 0, Math.PI * 2); ctx.fill();
     ctx.beginPath(); ctx.arc(4.5, -3, 4.5, 0, Math.PI * 2); ctx.fill();
     ctx.beginPath(); ctx.moveTo(-9, -1); ctx.lineTo(0, 10); ctx.lineTo(9, -1); ctx.fill();
-  } else if (iconType === "PLANTA") {
-    ctx.fillRect(-7, 2, 14, 9);
-    ctx.beginPath(); ctx.arc(0, -5, 7, 0, Math.PI * 2); ctx.fill();
-  } else if (iconType === "CHAVE") {
-    ctx.beginPath(); ctx.arc(-4.5, -4, 5.5, 0, Math.PI * 2); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(0, -1); ctx.lineTo(10, 9); ctx.stroke();
-  } else if (iconType === "AGUA") {
-    ctx.beginPath(); ctx.moveTo(0, -11); ctx.quadraticCurveTo(10, 3, 0, 11); ctx.quadraticCurveTo(-10, 3, 0, -11); ctx.fill();
-  } else if (iconType === "CARRO") {
-    ctx.strokeRect(-11, -7, 19, 12);
-    ctx.beginPath(); ctx.arc(-6, 8, 2.8, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.arc(5, 8, 2.8, 0, Math.PI * 2); ctx.fill();
-  } else if (iconType === "LIXO" || iconType === "CAIXA") {
-    ctx.strokeRect(-9, -6, 18, 15);
-    ctx.beginPath(); ctx.moveTo(-11, -9); ctx.lineTo(11, -9); ctx.stroke();
   }
 }
 
-// 1) Desenha o PONTO DE EXECUCAO no chao (z = 1) com anel pulsante e pino luminoso
 function drawMissionSpot3D(m, now) {
+  var isAvailableForSelected = !m.onlyHero || m.onlyHero === selectedHero;
   var dDone = state.dandara.completed.indexOf(m.id) > -1;
   var rDone = state.rael.completed.indexOf(m.id) > -1;
-  var allDone = dDone && rDone;
+  var allDone = m.onlyHero === "dandara" ? dDone : (dDone && rDone);
 
   var basePt = project3D(m.x, m.y, 1);
   var sc = basePt.scale;
@@ -1075,23 +1121,20 @@ function drawMissionSpot3D(m, now) {
   ctx.save();
   ctx.translate(basePt.x, basePt.y);
   ctx.scale(sc, sc);
+  if (!isAvailableForSelected) ctx.globalAlpha = 0.45;
 
-  // Halo externo no chao
-  ctx.fillStyle = allDone ? "rgba(16, 185, 129, 0.25)" : "rgba(250, 204, 21, 0.28)";
+  ctx.fillStyle = allDone ? "rgba(16, 185, 129, 0.25)" : (m.onlyHero ? "rgba(236, 72, 153, 0.3)" : "rgba(250, 204, 21, 0.28)");
   ctx.beginPath(); ctx.ellipse(0, 0, 30 * pulse, 15 * pulse, 0, 0, Math.PI * 2); ctx.fill();
 
-  // Anel de marcacao preciso do local de execucao
-  ctx.strokeStyle = allDone ? "#10b981" : "#facc15";
-  ctx.lineWidth = 2.6;
+  ctx.strokeStyle = allDone ? "#10b981" : (m.onlyHero ? "#ec4899" : "#facc15");
+  ctx.lineWidth = 2.5;
   ctx.beginPath(); ctx.ellipse(0, 0, 22, 11, 0, 0, Math.PI * 2); ctx.stroke();
 
-  // Ponto central luminoso
-  ctx.fillStyle = allDone ? "#34d399" : "#fef08a";
-  ctx.beginPath(); ctx.ellipse(0, 0, 8, 4, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = allDone ? "#34d399" : (m.onlyHero ? "#f472b6" : "#fef08a");
+  ctx.beginPath(); ctx.ellipse(0, 0, 7, 3.5, 0, 0, Math.PI * 2); ctx.fill();
 
-  // Linha fina vertical conectando o ponto no chao ate o balao suspenso na altura da cabeca
-  ctx.strokeStyle = allDone ? "rgba(52, 211, 153, 0.45)" : "rgba(253, 224, 71, 0.55)";
-  ctx.lineWidth = 1.6;
+  ctx.strokeStyle = allDone ? "rgba(52, 211, 153, 0.45)" : "rgba(253, 224, 71, 0.5)";
+  ctx.lineWidth = 1.5;
   ctx.setLineDash([4, 4]);
   ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -68); ctx.stroke();
   ctx.setLineDash([]);
@@ -1099,17 +1142,17 @@ function drawMissionSpot3D(m, now) {
   ctx.restore();
 }
 
-// 2) Desenha o BALAO COMPACTO SUSPENSO na altura da cabeca (z = 82) com ponteiro para baixo
 function drawMissionBubble3D(m, now) {
+  var isAvailableForSelected = !m.onlyHero || m.onlyHero === selectedHero;
   var dDone = state.dandara.completed.indexOf(m.id) > -1;
   var rDone = state.rael.completed.indexOf(m.id) > -1;
-  var allDone = dDone && rDone;
+  var allDone = m.onlyHero === "dandara" ? dDone : (dDone && rDone);
 
-  var bobZ = 82 + Math.sin(now / 300 + m.x) * 3.5;
+  var bobZ = 82 + Math.sin(now / 300 + m.x) * 3;
   var cardPt = project3D(m.x, m.y, bobZ);
   var sc = cardPt.scale;
 
-  var bw = 128 * sc;
+  var bw = 132 * sc;
   var bh = 42 * sc;
 
   missionHitAreas.push({
@@ -1124,102 +1167,88 @@ function drawMissionBubble3D(m, now) {
   ctx.save();
   ctx.translate(cardPt.x, cardPt.y);
   ctx.scale(sc, sc);
+  if (!isAvailableForSelected) ctx.globalAlpha = 0.5;
 
-  // Sombra do balao
   ctx.fillStyle = "rgba(0, 0, 0, 0.45)";
-  fillRoundRect(ctx, -62, -18, 128, 42, 12);
+  fillRoundRect(ctx, -64, -18, 132, 42, 11);
 
-  // Corpo do balao estilo The Sims
   ctx.fillStyle = allDone ? "rgba(30, 41, 59, 0.94)" : "rgba(15, 23, 42, 0.95)";
-  fillRoundRect(ctx, -64, -21, 128, 42, 12);
+  fillRoundRect(ctx, -66, -21, 132, 42, 11);
 
-  ctx.strokeStyle = allDone ? "#10b981" : "#f59e0b";
-  ctx.lineWidth = 2.4;
-  strokeRoundRect(ctx, -64, -21, 128, 42, 12);
+  var borderCol = allDone ? "#10b981" : (m.onlyHero ? "#ec4899" : "#f59e0b");
+  ctx.strokeStyle = borderCol;
+  ctx.lineWidth = 2.3;
+  strokeRoundRect(ctx, -66, -21, 132, 42, 11);
 
-  // Ponteiro inferior do balao apontando para o ponto no chao
-  ctx.fillStyle = allDone ? "#10b981" : "#f59e0b";
+  ctx.fillStyle = borderCol;
   ctx.beginPath();
-  ctx.moveTo(-7, 21);
-  ctx.lineTo(7, 21);
-  ctx.lineTo(0, 30);
+  ctx.moveTo(-6, 21);
+  ctx.lineTo(6, 21);
+  ctx.lineTo(0, 29);
   ctx.closePath();
   ctx.fill();
 
-  // Mini icone a esquerda dentro do balao
   ctx.save();
-  ctx.translate(-42, 0);
-  ctx.fillStyle = allDone ? "#10b981" : "#d97706";
-  fillRoundRect(ctx, -14, -14, 28, 28, 7);
-  ctx.scale(0.75, 0.75);
+  ctx.translate(-44, 0);
+  ctx.fillStyle = allDone ? "#10b981" : (m.onlyHero ? "#db2777" : "#d97706");
+  fillRoundRect(ctx, -14, -14, 28, 28, 6);
+  ctx.scale(0.72, 0.72);
   drawMissionIcon(m.icon, allDone);
   ctx.restore();
 
-  // Nome curto da tarefa + Moedas
   ctx.fillStyle = "#ffffff";
   ctx.font = "bold 11.5px 'Segoe UI', Arial";
   ctx.textAlign = "left";
   ctx.textBaseline = "middle";
-  ctx.fillText(m.short, -23, -6);
+  ctx.fillText(m.short, -25, -6);
 
   ctx.fillStyle = "#fde047";
   ctx.font = "bold 11.5px 'Segoe UI', Arial";
-  ctx.fillText("$ " + m.coins, -23, 9);
+  ctx.fillText("$ " + m.coins, -25, 9);
 
-  // Bolinhas de conclusao Dandara (rosa) e Rael (azul) no canto superior direito
   if (dDone) {
     ctx.fillStyle = "#ec4899";
-    ctx.beginPath(); ctx.arc(46, -18, 6, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.beginPath(); ctx.arc(48, -18, 5.5, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.4; ctx.stroke();
   }
-  if (rDone) {
+  if (rDone && !m.onlyHero) {
     ctx.fillStyle = "#3b82f6";
-    ctx.beginPath(); ctx.arc(58, -18, 6, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.beginPath(); ctx.arc(59, -18, 5.5, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.4; ctx.stroke();
   }
 
   ctx.restore();
 }
 
-// 3) Desenha o OBJETO ANIMADO NAS MAOS DO PERSONAGEM durante a execucao da tarefa!
-function drawActionPropInHand(missionId, now, swing) {
+function drawActionPropInHand(missionId, now) {
   var t = now / 120;
   var fastOsc = Math.sin(t * 2.2) * 5;
   var slowOsc = Math.sin(t) * 3;
 
   ctx.save();
 
-  if (missionId === "dentes") {
-    // Escova de dentes na mao mexendo perto da boca + espuma!
+  if (missionId === "dentes_m" || missionId === "dentes_n") {
     ctx.translate(10 + fastOsc * 0.8, -46 + slowOsc * 0.4);
     ctx.rotate(-0.35 + Math.sin(t * 2.5) * 0.2);
-    // Cabo da escova
     ctx.fillStyle = "#38bdf8";
     fillRoundRect(ctx, -2, -2, 22, 4, 2);
-    // Cerdas brancas
     ctx.fillStyle = "#ffffff";
     ctx.fillRect(-2, -6, 7, 4);
-    // Bolhinhas de espuma
     ctx.fillStyle = "rgba(255,255,255,0.85)";
     ctx.beginPath(); ctx.arc(-4, -5 + Math.cos(t * 3) * 3, 2.5, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.arc(-8, -2 + Math.sin(t * 3) * 3, 2, 0, Math.PI * 2); ctx.fill();
 
-  } else if (missionId === "tarefa" || missionId === "carinho") {
-    // Livro aberto nas maos com paginas virando!
+  } else if (missionId === "tarefa" || missionId === "historinha" || missionId === "escola_comp") {
     ctx.translate(0, -25 + slowOsc * 0.5);
     ctx.fillStyle = "#2563eb";
     fillRoundRect(ctx, -16, -9, 32, 18, 3);
-    // Paginas brancas esquerda e direita
     ctx.fillStyle = "#f8fafc";
     ctx.fillRect(-14, -7, 13, 14);
     ctx.fillRect(1, -7, 13, 14);
-    // Pagina animada virando
     var pageW = Math.max(2, Math.abs(Math.cos(now / 320)) * 12);
     ctx.fillStyle = "#e2e8f0";
     ctx.fillRect(0, -7, pageW, 14);
 
   } else if (missionId === "cama") {
-    // Travesseiro / coberta sendo fofada e arrumada
     ctx.translate(0, -24 + fastOsc * 0.6);
     ctx.rotate(Math.sin(t * 1.5) * 0.15);
     ctx.fillStyle = "#fbcfe8";
@@ -1227,69 +1256,42 @@ function drawActionPropInHand(missionId, now, swing) {
     ctx.strokeStyle = "#ec4899"; ctx.lineWidth = 2;
     strokeRoundRect(ctx, -16, -10, 32, 18, 6);
 
-  } else if (missionId === "regar") {
-    // Regador verde inclinado soltando gotas de agua!
-    ctx.translate(16, -24 + slowOsc);
-    ctx.rotate(0.45 + Math.sin(t) * 0.12);
-    ctx.fillStyle = "#16a34a";
-    fillRoundRect(ctx, -10, -8, 18, 14, 4);
-    // Bico do regador
-    ctx.beginPath(); ctx.moveTo(8, -2); ctx.lineTo(20, -10); ctx.lineTo(20, -5); ctx.lineTo(8, 3); ctx.fill();
-    // Gotas de agua caindo
-    ctx.fillStyle = "#38bdf8";
-    var dropY = (now % 450) / 18;
-    ctx.beginPath(); ctx.arc(22, -6 + dropY, 2.2, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.arc(26, -2 + dropY * 0.8, 2, 0, Math.PI * 2); ctx.fill();
-
-  } else if (missionId === "ferram") {
-    // Chave de boca girando e apertando
-    ctx.translate(16, -25);
-    ctx.rotate(Math.sin(t * 1.8) * 0.7);
-    ctx.fillStyle = "#cbd5e1";
-    fillRoundRect(ctx, -3, -16, 6, 20, 2);
-    ctx.beginPath(); ctx.arc(0, -17, 6, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = "#0f172a";
-    ctx.fillRect(-2.5, -22, 5, 6);
-
-  } else if (missionId === "agua_avo1") {
-    // Bandeja com copo de agua fresquinha
-    ctx.translate(0, -23 + slowOsc * 0.4);
-    ctx.fillStyle = "#d97706";
-    fillRoundRect(ctx, -16, 0, 32, 4, 2);
-    ctx.fillStyle = "#bae6fd";
-    fillRoundRect(ctx, -5, -12, 10, 12, 2);
-    ctx.fillStyle = "#0284c7";
-    ctx.fillRect(-4, -8, 8, 7);
-
-  } else if (missionId === "compras") {
-    // Cesta de mercado com pao e frutas
-    ctx.translate(0, -21 + slowOsc * 0.6);
+  } else if (missionId === "roupa" || missionId === "mochila") {
+    ctx.translate(0, -22 + slowOsc);
     ctx.fillStyle = "#f59e0b";
-    fillRoundRect(ctx, -15, -6, 30, 14, 4);
-    // Frutas e pao aparecendo na cesta
-    ctx.fillStyle = "#ef4444";
-    ctx.beginPath(); ctx.arc(-6, -8, 5, 0, Math.PI * 2); ctx.fill();
+    fillRoundRect(ctx, -11, -10, 22, 22, 5);
     ctx.fillStyle = "#fde047";
-    ctx.beginPath(); ctx.arc(5, -8, 5.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillRect(-6, -4, 12, 8);
 
-  } else if (missionId === "lixo_avo") {
-    // Saco de lixo sendo recolhido
-    ctx.translate(15, -16 + slowOsc);
+  } else if (missionId === "cafe" || missionId === "almoco" || missionId === "jantar" || missionId === "sobremesa") {
+    ctx.translate(0, -24 + slowOsc * 0.6);
+    ctx.fillStyle = "#f8fafc";
+    ctx.beginPath(); ctx.ellipse(0, 0, 15, 6, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = missionId === "sobremesa" ? "#ec4899" : "#f59e0b";
+    ctx.beginPath(); ctx.arc(0, -3, 6, 0, Math.PI * 2); ctx.fill();
+
+  } else if (missionId === "remedio") {
+    ctx.translate(12, -36 + slowOsc);
+    ctx.fillStyle = "#38bdf8";
+    fillRoundRect(ctx, -5, -8, 10, 14, 2);
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(-4, -11, 8, 3);
+
+  } else if (missionId === "banho") {
+    ctx.translate(0, -42 + slowOsc);
+    ctx.fillStyle = "rgba(224, 242, 254, 0.85)";
+    ctx.beginPath(); ctx.arc(-10, -4, 5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(10, -8, 6, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(0, -14, 4, 0, Math.PI * 2); ctx.fill();
+
+  } else if (missionId === "smurfs") {
+    ctx.translate(14, -22 + slowOsc * 0.4);
     ctx.fillStyle = "#1e293b";
-    ctx.beginPath(); ctx.arc(0, 4, 11, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = "#475569";
-    ctx.fillRect(-4, -9, 8, 5);
+    fillRoundRect(ctx, -3, -7, 6, 14, 2);
+    ctx.fillStyle = "#ef4444";
+    ctx.fillRect(-1.5, -5, 3, 3);
 
-  } else if (missionId === "brinquedo") {
-    // Urso / Cubo colorido sendo guardado
-    ctx.translate(0, -23 + fastOsc * 0.5);
-    ctx.fillStyle = "#f43f5e";
-    fillRoundRect(ctx, -10, -10, 20, 20, 4);
-    ctx.fillStyle = "#fde047";
-    ctx.fillRect(-4, -4, 8, 8);
-
-  } else if (missionId === "paz") {
-    // Coracoes flutuando em volta
+  } else if (missionId === "ir_escola" || missionId === "voltar_esc") {
     ctx.translate(0, -45 + slowOsc * 1.5);
     ctx.fillStyle = "#f43f5e";
     ctx.beginPath(); ctx.arc(-14, -4, 4, 0, Math.PI * 2); ctx.fill();
@@ -1318,16 +1320,15 @@ function drawDetailedCharacter(opts) {
     drawPlumbob3D(opts.now);
   }
 
-  // Bracos animados conforme a tarefa sendo executada!
   var leftArmX = -18.5, leftArmY = -16 + bob + swing * 0.5;
   var rightArmX = 18.5, rightArmY = -16 + bob - swing * 0.5;
 
   if (opts.workingMissionId) {
     var actOsc = Math.sin(opts.now / 110) * 6;
-    if (opts.workingMissionId === "dentes") {
+    if (opts.workingMissionId === "dentes_m" || opts.workingMissionId === "dentes_n" || opts.workingMissionId === "remedio") {
       rightArmX = 10 + actOsc * 0.6;
       rightArmY = -44;
-    } else if (opts.workingMissionId === "tarefa" || opts.workingMissionId === "carinho" || opts.workingMissionId === "agua_avo1" || opts.workingMissionId === "compras" || opts.workingMissionId === "brinquedo") {
+    } else if (opts.workingMissionId === "tarefa" || opts.workingMissionId === "historinha" || opts.workingMissionId === "escola_comp" || opts.workingMissionId === "mochila") {
       leftArmX = -11; leftArmY = -23 + actOsc * 0.3;
       rightArmX = 11; rightArmY = -23 + actOsc * 0.3;
     } else {
@@ -1339,12 +1340,10 @@ function drawDetailedCharacter(opts) {
   ctx.beginPath(); ctx.moveTo(-12, -32 + bob); ctx.lineTo(leftArmX, leftArmY); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(12, -32 + bob); ctx.lineTo(rightArmX, rightArmY); ctx.stroke();
 
-  // Pernas
   ctx.lineWidth = 8.2; ctx.strokeStyle = opts.pants;
   ctx.beginPath(); ctx.moveTo(-6, -14 + bob); ctx.lineTo(-7 - swing * 0.6, 2); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(6, -14 + bob); ctx.lineTo(7 + swing * 0.6, 2); ctx.stroke();
 
-  // Tenis
   ctx.fillStyle = "#0f172a";
   fillRoundRect(ctx, -12.5 - swing * 0.6, -2, 10.5, 6, 2.5);
   fillRoundRect(ctx, 2 + swing * 0.6, -2, 10.5, 6, 2.5);
@@ -1352,7 +1351,6 @@ function drawDetailedCharacter(opts) {
   ctx.fillRect(-12 - swing * 0.6, 2.5, 9.5, 1.5);
   ctx.fillRect(2.5 + swing * 0.6, 2.5, 9.5, 1.5);
 
-  // Tronco
   ctx.fillStyle = opts.shirtDark || opts.shirt;
   fillRoundRect(ctx, -14.5, -37 + bob, 29, 25, 8);
   ctx.fillStyle = opts.shirt;
@@ -1360,7 +1358,6 @@ function drawDetailedCharacter(opts) {
   ctx.fillStyle = "rgba(255,255,255,0.22)";
   fillRoundRect(ctx, -10, -35 + bob, 8, 16, 4);
 
-  // Cabeca
   var headGrad = ctx.createRadialGradient(-5, -60 + bob, 3, 0, -54 + bob, 22);
   headGrad.addColorStop(0, "#ffedd5");
   headGrad.addColorStop(0.7, "#fed7aa");
@@ -1415,12 +1412,10 @@ function drawDetailedCharacter(opts) {
     ctx.lineWidth = 2.1; ctx.strokeStyle = "#7c2d12"; ctx.stroke();
   }
 
-  // Renderiza o objeto animado da tarefa sendo executada na frente do personagem!
   if (opts.workingMissionId) {
-    drawActionPropInHand(opts.workingMissionId, opts.now, swing);
+    drawActionPropInHand(opts.workingMissionId, opts.now);
   }
 
-  // Cracha
   ctx.font = "bold 11px 'Segoe UI', Arial";
   var nw = Math.max(72, ctx.measureText(opts.name).width + 18);
   ctx.fillStyle = "rgba(15,23,42,0.94)";
@@ -1468,7 +1463,7 @@ function drawNpc3D(npc, now) {
   var bob = Math.sin(now / 450 + npc.x) * 1.4;
   var pt = project3D(npc.x, npc.y, 0);
   drawDetailedCharacter({
-    x: pt.x, y: pt.y, scale: pt.scale * 1.92,
+    x: pt.x, y: pt.y, scale: pt.scale * 1.55,
     bob: bob, swing: 0,
     name: npc.name,
     shirt: npc.shirt,
@@ -1489,7 +1484,7 @@ function drawHero3D(heroKey, now) {
   var isRael = heroKey === "rael";
   var isWalking = act.waypoints.length > 0;
   var isWorking = !!act.workingMission;
-  var bodyScale = isRael ? 1.88 : 2.05;
+  var bodyScale = isRael ? 1.50 : 1.66;
   var swing = isWalking ? Math.sin(act.walkPhase) * 12 : (isWorking ? Math.sin(now / 110) * 9 : 0);
   var bounceZ = isWalking ? Math.abs(Math.sin(act.walkPhase)) * 6 : 0;
 
@@ -1537,12 +1532,10 @@ function draw() {
 
   missionHitAreas = [];
 
-  // Passo 1: Desenha primeiro todos os pontos de execucao no chao (z = 1)
   for (var mIdx = 0; mIdx < missions.length; mIdx++) {
     drawMissionSpot3D(missions[mIdx], now);
   }
 
-  // Passo 2: Ordena personagens e baloes suspensos por profundidade Y
   var renderables = [];
   for (var i = 0; i < missions.length; i++) {
     renderables.push({ type: "bubble", y: missions[i].y, data: missions[i] });
@@ -1599,8 +1592,10 @@ function selectHero(heroKey) {
   selectedHero = heroKey;
   document.getElementById("card-dandara").className = "hero-card" + (heroKey === "dandara" ? " selected-dandara" : "");
   document.getElementById("card-rael").className = "hero-card" + (heroKey === "rael" ? " selected-rael" : "");
+  updateHUD();
   document.getElementById("live-status").innerText = state[heroKey].name + " selecionado(a). Toque em uma tarefa!";
   if (document.getElementById("shop-modal").className.indexOf("open") > -1) openShop();
+  if (document.getElementById("checklist-modal").className.indexOf("open") > -1) openChecklist();
 }
 
 function updateHUD() {
@@ -1609,10 +1604,61 @@ function updateHUD() {
   document.getElementById("r-coins").innerText = state.rael.coins;
   document.getElementById("r-lvl").innerText = Math.floor(state.rael.xp / 100) + 1;
 
+  var totalForHero = 0;
+  var doneForHero = 0;
+  for (var i = 0; i < missions.length; i++) {
+    if (!missions[i].onlyHero || missions[i].onlyHero === selectedHero) {
+      totalForHero++;
+      if (state[selectedHero].completed.indexOf(missions[i].id) > -1) doneForHero++;
+    }
+  }
+  var progEl = document.getElementById("prog-label");
+  if (progEl) progEl.innerText = doneForHero + "/" + totalForHero;
+
   var admD = document.getElementById("adm-d-coins");
   var admR = document.getElementById("adm-r-coins");
   if (admD) admD.innerText = state.dandara.coins;
   if (admR) admR.innerText = state.rael.coins;
+}
+
+function openChecklist() {
+  var h = state[selectedHero];
+  document.getElementById("chk-hero-label").innerText = h.name;
+  var html = "";
+  var periods = ["Manha", "Tarde", "Noite"];
+  var pColors = { "Manha": "#f59e0b", "Tarde": "#38bdf8", "Noite": "#a855f7" };
+
+  for (var p = 0; p < periods.length; p++) {
+    var per = periods[p];
+    html += '<h3 style="margin:10px 0 6px 0; color:' + pColors[per] + '; font-size:15px">Periodo: ' + per + '</h3>';
+    for (var i = 0; i < missions.length; i++) {
+      var m = missions[i];
+      if (m.period !== per) continue;
+      if (m.onlyHero && m.onlyHero !== selectedHero) continue;
+
+      var isDone = h.completed.indexOf(m.id) > -1;
+      var btnHtml = isDone
+        ? '<span style="color:#10b981; font-weight:bold">Concluida!</span>'
+        : '<button class="buy-btn" onclick="goMissionFromList('' + m.id + '')">Ir Fazer ($' + m.coins + ')</button>';
+
+      html += '<div class="shop-item">' +
+                '<div style="padding-right:8px"><b>' + m.title + '</b><div style="color:#94a3b8;font-size:12px">Local: ' + m.zone + '</div></div>' +
+                btnHtml +
+              '</div>';
+    }
+  }
+  document.getElementById("checklist-body").innerHTML = html;
+  document.getElementById("checklist-modal").className = "modal open";
+}
+
+function goMissionFromList(missionId) {
+  closeModals();
+  for (var i = 0; i < missions.length; i++) {
+    if (missions[i].id === missionId) {
+      startMissionForSelectedHero(missions[i]);
+      break;
+    }
+  }
 }
 
 function applyPhotoDataUrl(heroKey, dataUrl) {
@@ -1702,6 +1748,7 @@ function quickResetDay() {
     activeTasks.rael.queuedMission = null;
     activeTasks.rael.waypoints = [];
     saveState();
+    updateHUD();
     document.getElementById("live-status").innerText = "Novo dia iniciado! Todas as tarefas estao disponiveis.";
   }
 }
@@ -1799,6 +1846,7 @@ function resetDayFromParents() {
   state.dandara.completed = [];
   state.rael.completed = [];
   saveState();
+  updateHUD();
   alert("Missoes do dia resetadas!");
   closeModals();
 }
@@ -1816,9 +1864,4 @@ updateHUD();
 loop();
 </script>
 </body>
-</html>"""
-
-with open("vila-dos-herois-v3-animada.html", "w", encoding="utf-8") as f:
-    f.write(html_sims_v3)
-
-print("Arquivo vila-dos-herois-v3-animada.html gerado com sucesso.")
+</html>
