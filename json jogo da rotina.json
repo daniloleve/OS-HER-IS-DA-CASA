@@ -10,14 +10,27 @@
   "theme_color": "#0f172a",
   "icons": [
     {
-      "src": "icon-192.png",
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='36' fill='%230f172a'/%3E%3Ccircle cx='96' cy='82' r='42' fill='%23f59e0b'/%3E%3Cpath d='M44 156c8-28 28-42 52-42s44 14 52 42' fill='%2338bdf8'/%3E%3C/svg%3E",
       "sizes": "192x192",
-      "type": "image/png"
+      "type": "image/svg+xml",
+      "purpose": "any"
     },
     {
-      "src": "icon-512.png",
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='96' fill='%230f172a'/%3E%3Ccircle cx='256' cy='218' r='112' fill='%23f59e0b'/%3E%3Cpath d='M118 416c22-74 74-112 138-112s116 38 138 112' fill='%2338bdf8'/%3E%3C/svg%3E",
       "sizes": "512x512",
-      "type": "image/png"
+      "type": "image/svg+xml",
+      "purpose": "any"
     }
   ]
+}
+Clique em Commit changes para salvar.
+
+3. Registre o sw.js dentro do seu index.html
+Abra o index.html no GitHub, vá bem lá no final (logo acima de </script> e </body>) e cole este bloco antes do fechamento do último </script>:
+
+JavaScript
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", function() {
+    navigator.serviceWorker.register("./sw.js").catch(function() {});
+  });
 }
