@@ -6,7 +6,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>Vila dos Herois 3D HD - Rotina Completa v6.1</title>
+<title>Vila dos Herois 3D HD - Rotina Completa v6.2</title>
 <style>
   * { box-sizing: border-box; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
   html, body {
@@ -147,7 +147,7 @@
 
   <div class="status-bar" id="bottom-bar">
     <div id="live-status">Toque no ponto brilhante, no balao ou em "Rotina" para ir ate a tarefa!</div>
-    <div id="debug-status" style="color:#fde047; white-space:nowrap">Vila 3D v6.1</div>
+    <div id="debug-status" style="color:#fde047; white-space:nowrap">Vila 3D v6.2</div>
   </div>
 </div>
 
@@ -1624,7 +1624,7 @@ function openChecklist() {
       var isDone = h.completed.indexOf(m.id) > -1;
       var btnHtml = isDone
         ? '<span style="color:#10b981; font-weight:bold">Concluida!</span>'
-        : '<button class="buy-btn" onclick="goMissionFromList('' + m.id + '')">Ir Fazer ($' + m.coins + ')</button>';
+        : '<button class="buy-btn" onclick="goMissionFromList(\'' + m.id + '\')">Ir Fazer ($' + m.coins + ')</button>';
 
       html += '<div class="shop-item">' +
                 '<div style="padding-right:8px"><b>' + m.title + '</b><div style="color:#94a3b8;font-size:12px">Local: ' + m.zone + '</div></div>' +
